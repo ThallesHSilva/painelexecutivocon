@@ -48,6 +48,8 @@ export type StoredUser = {
   email: string;
   partnerName: string;
   passwordHash: string;
+  mustChangePassword: boolean;
+  credentialVersion: number;
   status: UserStatus;
   role: UserRole;
   partnerIds: string[];
@@ -62,6 +64,8 @@ type UserRow = {
   email: string;
   partner_name: string;
   password_hash: string;
+  must_change_password: number;
+  credential_version: number;
   status: UserStatus;
   role: UserRole;
   created_at: string;
@@ -139,6 +143,11 @@ function getDatabase() {
   if (!columns.some((column) => column.name === "role")) {
     database.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'gn'");
   }
+  for (const column of ["must_change_password", "credential_version"]) {
+    if (!columns.some((existing) => existing.name === column)) {
+      database.exec(`ALTER TABLE users ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
+    }
+  }
   return database;
 }
 
@@ -157,6 +166,8 @@ function mapUser(row: UserRow): StoredUser {
     email: row.email,
     partnerName: row.partner_name,
     passwordHash: row.password_hash,
+    mustChangePassword: Boolean(row.must_change_password),
+    credentialVersion: row.credential_version,
     status: row.status,
     role: row.role === "director" ? "director" : "gn",
     partnerIds: partnerIdsForUser(row.id),
@@ -436,4 +447,20 @@ export function saveCertificationPreview(input: {
     )
     .run(input.partnerId, JSON.stringify(input.payload), updatedAt, input.updatedBy ?? null);
   return { updatedAt };
+}
+
+export function replaceUserPassword(
+  id: number,
+  expectedHash: string,
+  passwordHash: string,
+  temporary: boolean,
+) {
+  return (
+    getDatabase()
+      .prepare(
+        `UPDATE users SET password_hash = ?, must_change_password = ?,
+    credential_version = credential_version + 1 WHERE id = ? AND password_hash = ? AND status = 'approved'`,
+      )
+      .run(passwordHash, temporary ? 1 : 0, id, expectedHash).changes > 0
+  );
 }

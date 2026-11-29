@@ -1,6 +1,7 @@
 import { clearSession, getSession, updateSession } from "@tanstack/react-start/server";
 import {
   createPendingUser,
+  replaceUserPassword,
   findUserByEmail,
   listUsers,
   registerUserLogin,
@@ -18,6 +19,8 @@ export type AuthUser = {
   role: "admin" | UserRole;
   partnerName: string | null;
   partnerIds: string[];
+  mustChangePassword?: boolean;
+  credentialVersion?: number;
 };
 
 type AuthSessionData = {
@@ -265,6 +268,8 @@ export async function login(email: string, password: string): Promise<LoginResul
   if (storedUser.status !== "approved") return { ok: false, reason: storedUser.status };
 
   const user: AuthUser = {
+    mustChangePassword: storedUser.mustChangePassword,
+    credentialVersion: storedUser.credentialVersion,
     id: storedUser.id,
     email: storedUser.email,
     name: storedUser.name,
@@ -308,11 +313,18 @@ export async function readAuthUser(): Promise<AuthUser | null> {
   if (sessionUser.role === "admin") return sessionUser;
   if (!sessionUser.id) return null;
   const storedUser = findUserByEmail(sessionUser.email);
-  if (!storedUser || storedUser.status !== "approved" || storedUser.id !== sessionUser.id) {
+  if (
+    !storedUser ||
+    storedUser.status !== "approved" ||
+    storedUser.id !== sessionUser.id ||
+    storedUser.credentialVersion !== (sessionUser.credentialVersion ?? 0)
+  ) {
     await clearSession({ name: SESSION_NAME });
     return null;
   }
   return {
+    mustChangePassword: storedUser.mustChangePassword,
+    credentialVersion: storedUser.credentialVersion,
     id: storedUser.id,
     email: storedUser.email,
     name: storedUser.name,
@@ -329,7 +341,7 @@ export async function requireAdmin() {
 
 export async function requireDirector() {
   const user = await readAuthUser();
-  return user?.role === "director" ? user : null;
+  return user?.role === "director" && !user.mustChangePassword ? user : null;
 }
 
 export function usersForAdministration() {
@@ -351,4 +363,37 @@ export function assignPartnersToGn(id: number, partnerIds: string[]) {
 
 export async function destroyAuthSession() {
   await clearSession({ name: SESSION_NAME });
+}
+
+export function validPassword(value: string) {
+  return (
+    value.length >= 8 &&
+    value.length <= 128 &&
+    /[a-z]/.test(value) &&
+    /[A-Z]/.test(value) &&
+    /\d/.test(value)
+  );
+}
+
+export async function assignTemporaryPassword(id: number, password: string) {
+  const target = listUsers().find(
+    (user) => user.id === id && user.role === "gn" && user.status === "approved",
+  );
+  if (!target) return false;
+  return replaceUserPassword(id, target.passwordHash, await hashPassword(password), true);
+}
+
+export async function changeTemporaryPassword(user: AuthUser, password: string) {
+  const stored = findUserByEmail(user.email);
+  if (!stored || !stored.mustChangePassword || stored.credentialVersion !== user.credentialVersion)
+    return false;
+  if (await verifyPassword(password, stored.passwordHash)) return false;
+  if (!replaceUserPassword(stored.id, stored.passwordHash, await hashPassword(password), false))
+    return false;
+  await writeSession({
+    ...user,
+    mustChangePassword: false,
+    credentialVersion: stored.credentialVersion + 1,
+  });
+  return true;
 }

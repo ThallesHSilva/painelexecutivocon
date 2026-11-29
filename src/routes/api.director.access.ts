@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   assignPartnersToGn,
+  assignTemporaryPassword,
+  validPassword,
   isSameOriginRequest,
   requireDirector,
   usersForAdministration,
@@ -146,6 +148,44 @@ export const Route = createFileRoute("/api/director/access")({
           },
           { headers: { "Cache-Control": "no-store" } },
         );
+      },
+      POST: async ({ request }) => {
+        if (!(await requireDirector()) || !isSameOriginRequest(request)) {
+          return Response.json({ message: "Acesso restrito ao diretor." }, { status: 403 });
+        }
+        try {
+          const body = (await request.json()) as { userId?: unknown; password?: unknown };
+          if (
+            !Number.isSafeInteger(body.userId) ||
+            typeof body.password !== "string" ||
+            !validPassword(body.password)
+          ) {
+            return Response.json(
+              {
+                message: "Use uma senha de 8 a 128 caracteres, com maiúscula, minúscula e número.",
+              },
+              { status: 400 },
+            );
+          }
+          if (!(await assignTemporaryPassword(Number(body.userId), body.password))) {
+            return Response.json(
+              {
+                message:
+                  "GN ativo não encontrado ou cadastro alterado. Atualize e tente novamente.",
+              },
+              { status: 409 },
+            );
+          }
+          return Response.json(
+            { message: "Senha temporária atribuída. Informe-a ao usuário por um canal privado." },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        } catch {
+          return Response.json(
+            { message: "Não foi possível atribuir a senha temporária." },
+            { status: 400 },
+          );
+        }
       },
       PATCH: async ({ request }) => {
         if (!(await requireDirector())) {

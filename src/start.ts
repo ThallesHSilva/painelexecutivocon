@@ -25,6 +25,20 @@ const authMiddleware = createMiddleware().server(async ({ request, pathname, nex
   try {
     const user = await readAuthUser();
     if (user) {
+      if (user.mustChangePassword && pathname !== "/api/auth/change-password") {
+        return pathname.startsWith("/api/")
+          ? Response.json(
+              { message: "Troque sua senha temporária para continuar." },
+              { status: 403 },
+            )
+          : new Response(null, {
+              status: 302,
+              headers: {
+                Location: publicUrl("/login", request).toString(),
+                "Cache-Control": "no-store",
+              },
+            });
+      }
       const adminOnly = pathname.startsWith("/api/admin/");
       const directorOnly = pathname.startsWith("/api/director/");
       const accessManagement = pathname === "/usuarios";

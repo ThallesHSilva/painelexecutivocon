@@ -32,7 +32,8 @@ function safeRedirect() {
 }
 
 function LoginPage() {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "change">("login");
+  const [confirmation, setConfirmation] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,10 +45,19 @@ function LoginPage() {
   useEffect(() => {
     void fetch("/api/auth/session", { cache: "no-store" })
       .then((response) => response.json())
-      .then((session: { authenticated?: boolean; user?: { role?: Role } }) => {
-        if (session.authenticated)
-          window.location.replace(session.user?.role === "admin" ? "/usuarios" : safeRedirect());
-      })
+      .then(
+        (session: {
+          authenticated?: boolean;
+          user?: { role?: Role; mustChangePassword?: boolean };
+        }) => {
+          if (session.user?.mustChangePassword) {
+            setMode("change");
+            return;
+          }
+          if (session.authenticated)
+            window.location.replace(session.user?.role === "admin" ? "/usuarios" : safeRedirect());
+        },
+      )
       .catch(() => undefined);
   }, []);
 
@@ -58,14 +68,30 @@ function LoginPage() {
     setMessage("");
 
     try {
-      const response = await fetch(mode === "login" ? "/api/auth/login" : "/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-      const payload = (await response.json()) as { message?: string; user?: { role?: Role } };
+      const response = await fetch(
+        mode === "change"
+          ? "/api/auth/change-password"
+          : mode === "login"
+            ? "/api/auth/login"
+            : "/api/auth/register",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, password, confirmation }),
+        },
+      );
+      const payload = (await response.json()) as {
+        message?: string;
+        user?: { role?: Role; mustChangePassword?: boolean };
+      };
       if (!response.ok) {
         setMessage(payload.message ?? "Não foi possível entrar.");
+        return;
+      }
+      if (payload.user?.mustChangePassword) {
+        setMode("change");
+        setPassword("");
+        setShowPassword(false);
         return;
       }
       if (mode === "register") {
@@ -127,19 +153,25 @@ function LoginPage() {
 
           <div className="rounded-[2rem] border border-primary/15 bg-card/85 p-6 shadow-elevated backdrop-blur-xl sm:p-8">
             <span className="grid size-11 place-items-center rounded-2xl bg-gradient-brand text-primary-foreground shadow-elegant">
-              {mode === "login" ? (
+              {mode !== "register" ? (
                 <LockKeyhole className="size-5" />
               ) : (
                 <UserPlus className="size-5" />
               )}
             </span>
             <h2 className="mt-5 text-2xl font-semibold tracking-tight">
-              {mode === "login" ? "Acesse o painel" : "Solicite seu acesso"}
+              {mode === "change"
+                ? "Defina sua nova senha"
+                : mode === "login"
+                  ? "Acesse o painel"
+                  : "Solicite seu acesso"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {mode === "login"
-                ? "Use suas credenciais para continuar."
-                : "Seu cadastro será analisado pelo administrador."}
+              {mode === "change"
+                ? "Sua senha é temporária. Cadastre uma nova senha para acessar o painel."
+                : mode === "login"
+                  ? "Use suas credenciais para continuar."
+                  : "Seu cadastro será analisado pelo administrador."}
             </p>
 
             {registered ? (
@@ -186,30 +218,34 @@ function LoginPage() {
                     </div>
                   </>
                 )}
-                <div className="space-y-2">
-                  <Label htmlFor="email">E-mail</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    autoFocus
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="nome@empresa.com.br"
-                    className="h-12 rounded-2xl border-primary/15 bg-background/70 px-4"
-                  />
-                </div>
+                {mode !== "change" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="email">E-mail</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="username"
+                      required
+                      autoFocus
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="nome@empresa.com.br"
+                      className="h-12 rounded-2xl border-primary/15 bg-background/70 px-4"
+                    />
+                  </div>
+                )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Senha</Label>
+                  <Label htmlFor="password">{mode === "change" ? "Nova senha" : "Senha"}</Label>
                   <div className="relative">
                     <Input
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}
-                      autoComplete={mode === "register" ? "new-password" : "current-password"}
+                      autoComplete={mode !== "login" ? "new-password" : "current-password"}
+                      minLength={mode !== "login" ? 8 : undefined}
+                      maxLength={mode !== "login" ? 128 : undefined}
                       required
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
@@ -227,6 +263,24 @@ function LoginPage() {
                   </div>
                 </div>
 
+                {mode === "change" && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      Use de 8 a 128 caracteres, com maiúscula, minúscula e número. A nova senha
+                      deve ser diferente da temporária.
+                    </p>
+                    <Label htmlFor="confirmation">Confirme a nova senha</Label>
+                    <Input
+                      id="confirmation"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={confirmation}
+                      onChange={(event) => setConfirmation(event.target.value)}
+                      className="h-12 rounded-2xl border-primary/15 bg-background/70 px-4"
+                    />
+                  </div>
+                )}
                 {message && (
                   <p
                     role="alert"
@@ -246,18 +300,22 @@ function LoginPage() {
                   ) : (
                     <ArrowRight className="size-4" />
                   )}
-                  {submitting
-                    ? mode === "login"
-                      ? "Validando acesso..."
-                      : "Enviando cadastro..."
-                    : mode === "login"
-                      ? "Entrar no painel"
-                      : "Solicitar cadastro"}
+                  {mode === "change"
+                    ? submitting
+                      ? "Salvando senha..."
+                      : "Salvar nova senha"
+                    : submitting
+                      ? mode === "login"
+                        ? "Validando acesso..."
+                        : "Enviando cadastro..."
+                      : mode === "login"
+                        ? "Entrar no painel"
+                        : "Solicitar cadastro"}
                 </Button>
               </form>
             )}
 
-            {!registered && (
+            {!registered && mode !== "change" && (
               <button
                 type="button"
                 onClick={() => {
@@ -271,6 +329,23 @@ function LoginPage() {
             )}
           </div>
 
+          {mode === "login" && (
+            <p className="mt-5 text-center text-sm text-muted-foreground">
+              Esqueceu sua senha? Solicite uma senha temporária ao diretor.
+            </p>
+          )}
+          {mode === "change" && (
+            <Button
+              variant="outline"
+              className="mt-4 w-full"
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                window.location.replace("/login");
+              }}
+            >
+              Sair
+            </Button>
+          )}
           <p className="mt-5 text-center text-xs leading-5 text-muted-foreground">
             Sessão protegida e encerrada automaticamente após 8 horas.
           </p>

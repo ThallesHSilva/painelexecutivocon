@@ -37,6 +37,7 @@ import { Route as ApiAuthSessionRouteImport } from './routes/api.auth.session'
 import { Route as ApiAuthRegisterRouteImport } from './routes/api.auth.register'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api.auth.logout'
 import { Route as ApiAuthLoginRouteImport } from './routes/api.auth.login'
+import { Route as ApiAuthChangePasswordRouteImport } from './routes/api.auth.change-password'
 import { Route as ApiAdminUsersRouteImport } from './routes/api.admin.users'
 
 const UsuariosRoute = UsuariosRouteImport.update({
@@ -179,6 +180,11 @@ const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
   path: '/api/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthChangePasswordRoute = ApiAuthChangePasswordRouteImport.update({
+  id: '/api/auth/change-password',
+  path: '/api/auth/change-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   id: '/api/admin/users',
   path: '/api/admin/users',
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/api/qsc': typeof ApiQscRoute
   '/api/quartil': typeof ApiQuartilRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/auth/change-password': typeof ApiAuthChangePasswordRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
@@ -237,6 +244,7 @@ export interface FileRoutesByTo {
   '/api/qsc': typeof ApiQscRoute
   '/api/quartil': typeof ApiQuartilRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/auth/change-password': typeof ApiAuthChangePasswordRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/api/qsc': typeof ApiQscRoute
   '/api/quartil': typeof ApiQuartilRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/auth/change-password': typeof ApiAuthChangePasswordRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/register': typeof ApiAuthRegisterRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/api/qsc'
     | '/api/quartil'
     | '/api/admin/users'
+    | '/api/auth/change-password'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/register'
@@ -333,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/qsc'
     | '/api/quartil'
     | '/api/admin/users'
+    | '/api/auth/change-password'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/register'
@@ -364,6 +375,7 @@ export interface FileRouteTypes {
     | '/api/qsc'
     | '/api/quartil'
     | '/api/admin/users'
+    | '/api/auth/change-password'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/register'
@@ -396,6 +408,7 @@ export interface RootRouteChildren {
   ApiQscRoute: typeof ApiQscRoute
   ApiQuartilRoute: typeof ApiQuartilRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiAuthChangePasswordRoute: typeof ApiAuthChangePasswordRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
@@ -605,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/change-password': {
+      id: '/api/auth/change-password'
+      path: '/api/auth/change-password'
+      fullPath: '/api/auth/change-password'
+      preLoaderRoute: typeof ApiAuthChangePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/users': {
       id: '/api/admin/users'
       path: '/api/admin/users'
@@ -636,6 +656,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQscRoute: ApiQscRoute,
   ApiQuartilRoute: ApiQuartilRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiAuthChangePasswordRoute: ApiAuthChangePasswordRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,

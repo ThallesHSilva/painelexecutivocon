@@ -39,6 +39,7 @@ type ManagedUser = {
   status: "pending" | "approved" | "rejected";
   createdAt: string;
   lastLoginAt: string | null;
+  mustChangePassword: boolean;
 };
 type BaseUpdate = { available: boolean; updatedAt: string | null };
 type Partner = {
@@ -108,6 +109,8 @@ function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
+  const [temporaryPasswords, setTemporaryPasswords] = useState<Record<number, string>>({});
+  const [passwordMessage, setPasswordMessage] = useState<{ id: number; text: string } | null>(null);
   const [search, setSearch] = useState("");
 
   const loadData = useCallback(async (knownRole?: Role) => {
@@ -214,6 +217,30 @@ function UsersPage() {
       await loadData("director");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível salvar a carteira.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const resetPassword = async (userId: number) => {
+    setUpdatingId(userId);
+    setPasswordMessage(null);
+    try {
+      const response = await fetch("/api/director/access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, password: temporaryPasswords[userId] ?? "" }),
+      });
+      const payload = (await response.json()) as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? "Não foi possível atribuir a senha.");
+      setTemporaryPasswords((current) => ({ ...current, [userId]: "" }));
+      await loadData("director");
+      setPasswordMessage({ id: userId, text: payload.message ?? "Senha temporária atribuída." });
+    } catch (error) {
+      setPasswordMessage({
+        id: userId,
+        text: error instanceof Error ? error.message : "Falha ao atribuir senha.",
+      });
     } finally {
       setUpdatingId(null);
     }
@@ -572,6 +599,54 @@ function UsersPage() {
                       </label>
                     ))}
                   </div>
+                  <form
+                    className="mt-5 space-y-3 border-t border-border pt-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void resetPassword(user.id);
+                    }}
+                  >
+                    <div>
+                      <label htmlFor={`temporary-${user.id}`} className="text-sm font-medium">
+                        Senha temporária
+                      </label>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        O usuário deverá trocar a senha antes de acessar o painel. Use de 8 a 128
+                        caracteres, com maiúscula, minúscula e número.
+                      </p>
+                      {user.mustChangePassword && (
+                        <p className="mt-1 text-xs font-medium text-primary">
+                          Troca de senha pendente
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        id={`temporary-${user.id}`}
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        maxLength={128}
+                        value={temporaryPasswords[user.id] ?? ""}
+                        onChange={(event) =>
+                          setTemporaryPasswords((current) => ({
+                            ...current,
+                            [user.id]: event.target.value,
+                          }))
+                        }
+                        className="sm:max-w-xs"
+                      />
+                      <Button type="submit" variant="outline" disabled={updatingId === user.id}>
+                        Atribuir senha temporária
+                      </Button>
+                    </div>
+                    {passwordMessage?.id === user.id && (
+                      <p role="status" className="text-sm">
+                        {passwordMessage.text}
+                      </p>
+                    )}
+                  </form>
                   <div className="mt-4 flex justify-end">
                     <Button
                       onClick={() => void saveAccess(user.id)}
