@@ -12,6 +12,7 @@ import {
 } from "@/mocks/data";
 import type { QscApiResponse } from "@/lib/qsc";
 import type { MapaScope, MapaSnapshot } from "@/lib/snapshot-types";
+import { resolvePartnerIds } from "@/lib/partner-filter";
 
 const delay = (ms = 220) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,8 +24,7 @@ async function fetchMapaSnapshot() {
 
 function scope(ids: string[], partners: Partner[] = PARTNERS) {
   const availableIds = partners.map((partner) => partner.id);
-  const validIds = ids.filter((id) => availableIds.includes(id));
-  return validIds.length ? validIds : availableIds;
+  return resolvePartnerIds(ids, availableIds);
 }
 
 function selectedMapaScopes(snapshot: MapaSnapshot, ids: string[]) {

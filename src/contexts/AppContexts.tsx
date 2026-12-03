@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { EMPTY_PARTNER_SCOPE, portfolioSelection, type GnPortfolio } from "@/lib/partner-filter";
 
 /* ---------------- Theme ---------------- */
 type Theme = "light" | "dark";
@@ -57,20 +59,65 @@ export function useTheme() {
 /* ---------------- Partner Filter ---------------- */
 interface PartnerFilterCtx {
   selected: string[]; // empty = all
+  explicitSelected: string[];
   effectiveSelected: string[];
   role: "admin" | "director" | "gn" | null;
   allowedPartnerIds: string[] | null;
+  portfolioPartnerIds: string[] | null;
+  hasNoPartnersInScope: boolean;
+  selectedGnId: number | null;
+  selectedGn: GnPortfolio | null;
+  gns: GnPortfolio[];
+  gnsLoading: boolean;
+  gnsError: boolean;
+  refetchGns: () => void;
+  selectGn: (id: number | null) => void;
   setSelected: (ids: string[]) => void;
   toggle: (id: string) => void;
   clear: () => void;
   isAll: boolean;
 }
 const PartnerFilterContext = createContext<PartnerFilterCtx | null>(null);
+const NO_GNS: GnPortfolio[] = [];
+const NO_PARTNERS: string[] = [];
 
 export function PartnerFilterProvider({ children }: { children: ReactNode }) {
-  const [selected, setSelectedState] = useState<string[]>([]);
+  const [selectedPartners, setSelectedState] = useState<string[]>([]);
+  const [selectedGnId, setSelectedGnId] = useState<number | null>(null);
   const [role, setRole] = useState<PartnerFilterCtx["role"]>(null);
   const [allowedPartnerIds, setAllowedPartnerIds] = useState<string[] | null>(null);
+  const gnQuery = useQuery({
+    queryKey: ["gn-portfolios"],
+    enabled: role === "director",
+    queryFn: async (): Promise<GnPortfolio[]> => {
+      const response = await fetch("/api/director/gns", { cache: "no-store" });
+      if (!response.ok) throw new Error("Não foi possível carregar os GNs.");
+      return ((await response.json()) as { gns: GnPortfolio[] }).gns;
+    },
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  const gns = gnQuery.data ?? NO_GNS;
+  const { refetch: reloadGns } = gnQuery;
+  const refetchGns = useCallback(() => {
+    void reloadGns();
+  }, [reloadGns]);
+  const selectedGn =
+    role === "director" ? (gns.find((gn) => gn.id === selectedGnId) ?? null) : null;
+  const portfolioPartnerIds = useMemo(
+    () =>
+      role === "gn"
+        ? allowedPartnerIds
+        : role === "director" && selectedGnId !== null
+          ? (selectedGn?.partnerIds ?? NO_PARTNERS)
+          : null,
+    [role, allowedPartnerIds, selectedGnId, selectedGn],
+  );
+  const selected = useMemo(
+    () => portfolioSelection(selectedPartners, portfolioPartnerIds),
+    [selectedPartners, portfolioPartnerIds],
+  );
+  const hasNoPartnersInScope = portfolioPartnerIds !== null && portfolioPartnerIds.length === 0;
 
   useEffect(() => {
     try {
@@ -116,28 +163,58 @@ export function PartnerFilterProvider({ children }: { children: ReactNode }) {
   );
 
   const clear = useCallback(() => setSelected([]), [setSelected]);
+  const selectGn = useCallback(
+    (id: number | null) => {
+      setSelectedGnId(id);
+      setSelected([]);
+    },
+    [setSelected],
+  );
 
   const effectiveSelected = useMemo(
-    () =>
-      role === "gn" && selected.length === 0
-        ? allowedPartnerIds?.length
-          ? allowedPartnerIds
-          : ["__no_partner_access__"]
-        : selected,
-    [role, selected, allowedPartnerIds],
+    () => (hasNoPartnersInScope ? [EMPTY_PARTNER_SCOPE] : selected),
+    [hasNoPartnersInScope, selected],
   );
   const value = useMemo(
     () => ({
       selected,
+      explicitSelected: selectedPartners,
       effectiveSelected,
       role,
       allowedPartnerIds,
+      portfolioPartnerIds,
+      hasNoPartnersInScope,
+      selectedGnId,
+      selectedGn,
+      gns,
+      gnsLoading: gnQuery.isPending,
+      gnsError: gnQuery.isError,
+      refetchGns,
+      selectGn,
       setSelected,
       toggle,
       clear,
       isAll: selected.length === 0,
     }),
-    [selected, effectiveSelected, role, allowedPartnerIds, setSelected, toggle, clear],
+    [
+      selected,
+      selectedPartners,
+      effectiveSelected,
+      role,
+      allowedPartnerIds,
+      portfolioPartnerIds,
+      hasNoPartnersInScope,
+      selectedGnId,
+      selectedGn,
+      gns,
+      gnQuery.isPending,
+      gnQuery.isError,
+      refetchGns,
+      selectGn,
+      setSelected,
+      toggle,
+      clear,
+    ],
   );
   return <PartnerFilterContext.Provider value={value}>{children}</PartnerFilterContext.Provider>;
 }

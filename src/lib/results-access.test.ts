@@ -164,3 +164,11 @@ test("GN sem vínculo não recebe linhas nem total global de Torres", () => {
   assert.equal(JSON.stringify(payload).includes("Alpha"), false);
   assert.equal(JSON.stringify(payload).includes("Beta"), false);
 });
+
+test("carteira de GN com vários parceiros soma volumes sem somar percentuais", () => {
+  const payload = buildAuthorizedResultsPayload(
+    { role: "gn", partnerIds: ["pv-alpha", "pv-beta"] },
+    snapshots,
+  );
+  assert.deepEqual(payload.torres.towers[0]?.total, { forecast: 30, bgxpc: null });
+});

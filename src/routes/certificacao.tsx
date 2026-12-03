@@ -10,7 +10,8 @@ export const Route = createFileRoute("/certificacao")({
 });
 
 function CertificationPage() {
-  const { effectiveSelected, selected, role, allowedPartnerIds } = usePartnerFilter();
+  const { effectiveSelected, selected, role, allowedPartnerIds, hasNoPartnersInScope } =
+    usePartnerFilter();
   const { data: partners = [] } = usePartners();
   const candidatePartnerId = effectiveSelected.length === 1 ? effectiveSelected[0] : null;
   const activePartner = partners.find((partner) => partner.id === candidatePartnerId) ?? null;
@@ -20,13 +21,15 @@ function CertificationPage() {
    * Cabeçalho funcional: nome da página e o recorte realmente em uso. A Certificação
    * é individual por PV, então o recorte informa o parceiro do ciclo, não uma lista.
    */
-  const scopeLabel = activePartner
-    ? activePartner.name
-    : selected.length > 1
-      ? `${selected.length} parceiros selecionados`
-      : role === "gn" && selected.length === 0
-        ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
-        : "Nenhum parceiro selecionado";
+  const scopeLabel = hasNoPartnersInScope
+    ? "Nenhum parceiro no recorte"
+    : activePartner
+      ? activePartner.name
+      : selected.length > 1
+        ? `${selected.length} parceiros selecionados`
+        : role === "gn" && selected.length === 0
+          ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
+          : "Nenhum parceiro selecionado";
 
   return (
     <DashboardLayout title="Certificação">

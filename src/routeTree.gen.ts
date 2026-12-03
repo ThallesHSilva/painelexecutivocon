@@ -28,6 +28,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiQuartilRouteImport } from './routes/api.quartil'
 import { Route as ApiQscRouteImport } from './routes/api.qsc'
 import { Route as ApiInvasaoRouteImport } from './routes/api.invasao'
+import { Route as ApiDirectorGnsRouteImport } from './routes/api.director.gns'
 import { Route as ApiDirectorAccessRouteImport } from './routes/api.director.access'
 import { Route as ApiDataUploadRouteImport } from './routes/api.data.upload'
 import { Route as ApiDataResultadosRouteImport } from './routes/api.data.resultados'
@@ -135,6 +136,11 @@ const ApiInvasaoRoute = ApiInvasaoRouteImport.update({
   path: '/api/invasao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDirectorGnsRoute = ApiDirectorGnsRouteImport.update({
+  id: '/api/director/gns',
+  path: '/api/director/gns',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDirectorAccessRoute = ApiDirectorAccessRouteImport.update({
   id: '/api/director/access',
   path: '/api/director/access',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/api/data/resultados': typeof ApiDataResultadosRoute
   '/api/data/upload': typeof ApiDataUploadRoute
   '/api/director/access': typeof ApiDirectorAccessRoute
+  '/api/director/gns': typeof ApiDirectorGnsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/api/data/resultados': typeof ApiDataResultadosRoute
   '/api/data/upload': typeof ApiDataUploadRoute
   '/api/director/access': typeof ApiDirectorAccessRoute
+  '/api/director/gns': typeof ApiDirectorGnsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/api/data/resultados': typeof ApiDataResultadosRoute
   '/api/data/upload': typeof ApiDataUploadRoute
   '/api/director/access': typeof ApiDirectorAccessRoute
+  '/api/director/gns': typeof ApiDirectorGnsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -321,6 +330,7 @@ export interface FileRouteTypes {
     | '/api/data/resultados'
     | '/api/data/upload'
     | '/api/director/access'
+    | '/api/director/gns'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
     | '/api/data/resultados'
     | '/api/data/upload'
     | '/api/director/access'
+    | '/api/director/gns'
   id:
     | '__root__'
     | '/'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/api/data/resultados'
     | '/api/data/upload'
     | '/api/director/access'
+    | '/api/director/gns'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -418,6 +430,7 @@ export interface RootRouteChildren {
   ApiDataResultadosRoute: typeof ApiDataResultadosRoute
   ApiDataUploadRoute: typeof ApiDataUploadRoute
   ApiDirectorAccessRoute: typeof ApiDirectorAccessRoute
+  ApiDirectorGnsRoute: typeof ApiDirectorGnsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -555,6 +568,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInvasaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/director/gns': {
+      id: '/api/director/gns'
+      path: '/api/director/gns'
+      fullPath: '/api/director/gns'
+      preLoaderRoute: typeof ApiDirectorGnsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/director/access': {
       id: '/api/director/access'
       path: '/api/director/access'
@@ -666,6 +686,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDataResultadosRoute: ApiDataResultadosRoute,
   ApiDataUploadRoute: ApiDataUploadRoute,
   ApiDirectorAccessRoute: ApiDirectorAccessRoute,
+  ApiDirectorGnsRoute: ApiDirectorGnsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -234,7 +234,8 @@ function Section({
 }
 
 function QuartilPage() {
-  const { effectiveSelected, selected, role, allowedPartnerIds } = usePartnerFilter();
+  const { effectiveSelected, selected, role, allowedPartnerIds, hasNoPartnersInScope } =
+    usePartnerFilter();
   const { data: partnerList = [] } = usePartners();
   const [metric, setMetric] = useState<QuartilMetric>("receita");
   const [rankingMode, setRankingMode] = useState<RankingMode>("score");
@@ -272,13 +273,15 @@ function QuartilPage() {
   );
   const allowedCount = allowedPartnerIds?.length ?? 0;
   const hasNoAuthorizedPartners = role === "gn" && allowedCount === 0;
-  const scopeLabel = selected.length
-    ? selected.length === 1
-      ? selectedNames[0]
-      : `${selected.length} parceiros selecionados`
-    : role === "gn"
-      ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
-      : "Todos os parceiros (consolidado)";
+  const scopeLabel = hasNoPartnersInScope
+    ? "Nenhum parceiro no recorte"
+    : selected.length
+      ? selected.length === 1
+        ? selectedNames[0]
+        : `${selected.length} parceiros selecionados`
+      : role === "gn"
+        ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
+        : "Todos os parceiros (consolidado)";
   const distribution = useMemo(() => distributionFor(consultants, metric), [consultants, metric]);
   /** Parceiros que ainda não enviaram a competência mais recente e aparecem com o último mês deles. */
   const delayedPartners = useMemo(

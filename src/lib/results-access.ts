@@ -90,10 +90,16 @@ function scopedTowerTotal(tower: ServiceTower): ServiceTower["total"] {
   return Object.fromEntries(
     tower.columns.map((column) => [
       column.key,
-      tower.rows.reduce((sum, row) => {
-        const value = row.values[column.key];
-        return sum + (typeof value === "number" && Number.isFinite(value) ? value : 0);
-      }, 0),
+      // Ratios cannot be added. For multiple partners the source does not provide
+      // a portfolio TT ratio or its denominators, so leave it unavailable.
+      column.format === "percent"
+        ? tower.rows.length === 1
+          ? (tower.rows[0].values[column.key] ?? null)
+          : null
+        : tower.rows.reduce((sum, row) => {
+            const value = row.values[column.key];
+            return sum + (typeof value === "number" && Number.isFinite(value) ? value : 0);
+          }, 0),
     ]),
   );
 }

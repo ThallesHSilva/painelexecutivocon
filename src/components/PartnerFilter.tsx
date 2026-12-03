@@ -11,9 +11,9 @@ import { useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 export function PartnerFilter() {
-  const { data: mapaPartners = [] } = usePartners();
+  const { data: mapaPartners = [], isPending: mapaLoading } = usePartners();
   const isQuartil = useRouterState({ select: (state) => state.location.pathname === "/quartil" });
-  const { data: quartilPartners } = useQuery({
+  const { data: quartilPartners, isPending: quartilLoading } = useQuery({
     queryKey: ["quartil-partners"],
     enabled: isQuartil,
     queryFn: async (): Promise<{ id: string; name: string }[]> => {
@@ -23,40 +23,62 @@ export function PartnerFilter() {
     },
   });
   const partners = isQuartil ? (quartilPartners ?? mapaPartners) : mapaPartners;
-  const { selected, toggle, clear, setSelected, allowedPartnerIds, role } = usePartnerFilter();
+  const {
+    selected,
+    explicitSelected,
+    toggle,
+    clear,
+    setSelected,
+    portfolioPartnerIds,
+    hasNoPartnersInScope,
+    selectedGnId,
+    role,
+  } = usePartnerFilter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
 
   const availablePartners = useMemo(
     () =>
-      role === "gn" && allowedPartnerIds
-        ? partners.filter((partner) => allowedPartnerIds.includes(partner.id))
+      portfolioPartnerIds !== null
+        ? partners.filter((partner) => portfolioPartnerIds.includes(partner.id))
         : partners,
-    [partners, role, allowedPartnerIds],
+    [partners, portfolioPartnerIds],
   );
   useEffect(() => {
-    if (!selected.length || role === null) return;
+    if (!explicitSelected.length || role === null || (isQuartil ? quartilLoading : mapaLoading))
+      return;
     const availableIds = new Set(availablePartners.map((partner) => partner.id));
-    const validSelection = selected.filter((id) => availableIds.has(id));
-    if (validSelection.length !== selected.length) setSelected(validSelection);
-  }, [availablePartners, role, selected, setSelected]);
+    const validSelection = explicitSelected.filter((id) => availableIds.has(id));
+    if (validSelection.length !== explicitSelected.length) setSelected(validSelection);
+  }, [
+    availablePartners,
+    role,
+    explicitSelected,
+    setSelected,
+    isQuartil,
+    quartilLoading,
+    mapaLoading,
+  ]);
   const filtered = useMemo(
     () => availablePartners.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())),
     [availablePartners, q],
   );
 
   const hasSelection = selected.length > 0;
-  const hasNoPartnerAccess =
-    role === "gn" && allowedPartnerIds !== null && allowedPartnerIds.length === 0;
-  const label = !hasSelection
-    ? role === "gn"
-      ? hasNoPartnerAccess
-        ? "Nenhum parceiro autorizado"
-        : "Parceiros vinculados"
-      : "Todos os parceiros"
-    : selected.length === 1
-      ? (availablePartners.find((p) => p.id === selected[0])?.name ?? "1 parceiro")
-      : `${selected.length} parceiros`;
+  const hasNoPartnerAccess = hasNoPartnersInScope;
+  const label = hasNoPartnerAccess
+    ? "Nenhum parceiro no recorte"
+    : selectedGnId !== null && !explicitSelected.length
+      ? "Carteira do GN"
+      : !hasSelection
+        ? role === "gn"
+          ? hasNoPartnerAccess
+            ? "Nenhum parceiro autorizado"
+            : "Parceiros vinculados"
+          : "Todos os parceiros"
+        : selected.length === 1
+          ? (availablePartners.find((p) => p.id === selected[0])?.name ?? "1 parceiro")
+          : `${selected.length} parceiros`;
   const handleClear = () => {
     clear();
     setQ("");
@@ -67,7 +89,8 @@ export function PartnerFilter() {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="h-10 min-w-[190px] justify-between gap-2 rounded-2xl border-primary/10 bg-card/70 px-3 shadow-sm transition hover:border-primary/25 hover:bg-primary/[0.05]"
+          aria-label={`Filtrar parceiros: ${label}`}
+          className="h-10 w-full min-w-0 justify-between gap-2 rounded-md border-input bg-card px-3 sm:w-[220px]"
         >
           <div className="flex min-w-0 items-center gap-2">
             <Users className="size-4 shrink-0 text-muted-foreground" />
@@ -138,7 +161,9 @@ export function PartnerFilter() {
             {filtered.length === 0 && (
               <li className="px-3 py-6 text-center text-xs text-muted-foreground">
                 {hasNoPartnerAccess
-                  ? "Nenhum parceiro autorizado. Procure o Diretor para solicitar um vínculo."
+                  ? selectedGnId !== null
+                    ? "Este GN não possui parceiros vinculados."
+                    : "Nenhum parceiro autorizado. Procure o Diretor para solicitar um vínculo."
                   : "Nenhum parceiro encontrado"}
               </li>
             )}
@@ -148,7 +173,7 @@ export function PartnerFilter() {
           {hasSelection
             ? `${selected.length} selecionado(s)`
             : hasNoPartnerAccess
-              ? "Nenhum parceiro autorizado · procure o Diretor"
+              ? "Nenhum parceiro no recorte"
               : role === "gn"
                 ? "Nenhum parceiro selecionado · visão dos parceiros atribuídos"
                 : "Nenhum parceiro selecionado · visão consolidada"}

@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useTheme } from "@/contexts/AppContexts";
 import { PartnerFilter } from "@/components/PartnerFilter";
+import { GnFilter } from "@/components/GnFilter";
 
 const PRIMARY_NAV = [
   { to: "/resultados", label: "Visão resultado", icon: ChartNoAxesCombined },
@@ -262,11 +263,6 @@ function Header({
           </div>
           <p className="flex-1 truncate text-sm font-semibold text-foreground xl:hidden">{title}</p>
           {role !== null && role !== "admin" && (
-            <div className="hidden 2xl:block">
-              <PartnerFilter />
-            </div>
-          )}
-          {role !== null && role !== "admin" && (
             <Button
               variant="outline"
               size="icon"
@@ -314,8 +310,12 @@ function Header({
           </Button>
         </div>
         {role !== null && role !== "admin" && (
-          <div className="pb-2 2xl:hidden">
+          <div
+            className={role === "director" ? "grid grid-cols-2 gap-2 pb-3 sm:flex" : "flex pb-3"}
+            aria-label="Filtros da visão"
+          >
             <PartnerFilter />
+            <GnFilter />
           </div>
         )}
       </div>

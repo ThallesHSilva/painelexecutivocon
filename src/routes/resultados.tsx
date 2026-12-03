@@ -600,7 +600,7 @@ export const Route = createFileRoute("/resultados")({
 });
 
 function ResultadosPage() {
-  const { selected } = usePartnerFilter();
+  const { effectiveSelected: selected, hasNoPartnersInScope, selectedGnId } = usePartnerFilter();
   const { data: partners = [] } = usePartners();
   const { data: qscData } = useQsc();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -631,7 +631,11 @@ function ResultadosPage() {
 
   useEffect(() => {
     let active = true;
-    void fetch("/api/data/resultados", { cache: "no-store" })
+    setLoadState("loading");
+    void fetch(
+      selectedGnId === null ? "/api/data/resultados" : `/api/data/resultados?gn=${selectedGnId}`,
+      { cache: "no-store" },
+    )
       .then(async (response) => {
         if (!response.ok) throw new Error("Não foi possível carregar os resultados persistidos.");
         return response.json() as Promise<RuntimeResults>;
@@ -657,7 +661,7 @@ function ResultadosPage() {
     return () => {
       active = false;
     };
-  }, [reloadToken]);
+  }, [reloadToken, selectedGnId]);
 
   const selectedCompanies = useMemo(
     () =>
@@ -678,11 +682,13 @@ function ResultadosPage() {
     () => selected.map((id) => partners.find((partner) => partner.id === id)?.name ?? id),
     [partners, selected],
   );
-  const scopeLabel = !selected.length
-    ? "Todos os parceiros (consolidado)"
-    : selected.length === 1
-      ? selectedNames[0]
-      : `${selected.length} parceiros selecionados`;
+  const scopeLabel = hasNoPartnersInScope
+    ? "Nenhum parceiro no recorte"
+    : !selected.length
+      ? "Todos os parceiros (consolidado)"
+      : selected.length === 1
+        ? selectedNames[0]
+        : `${selected.length} parceiros selecionados`;
 
   const scopedRecords = useMemo(() => {
     const sourceRows = selectedCompanies.size
@@ -952,6 +958,7 @@ function ResultadosPage() {
               key={[...selectedCompanies].sort().join("|")}
               selectedCompanies={selectedCompanies}
               scopeLabel={scopeLabel}
+              portfolioLabel={selectedGnId !== null ? "Carteira do GN" : undefined}
               towers={completeTowers}
               activeIndex={towerIndex}
               onSelect={setTowerIndex}
@@ -1755,6 +1762,7 @@ function ServiceTowersPanel({
   towers,
   selectedCompanies,
   scopeLabel,
+  portfolioLabel,
   activeIndex,
   onSelect,
   onPrevious,
@@ -1763,6 +1771,7 @@ function ServiceTowersPanel({
   towers: ServiceTower[];
   selectedCompanies: Set<string>;
   scopeLabel: string;
+  portfolioLabel?: string;
   activeIndex: number;
   onSelect: (index: number) => void;
   onPrevious: () => void;
@@ -1855,7 +1864,7 @@ function ServiceTowersPanel({
     })),
     {
       id: `${tower.id}-total`,
-      title: focused ? "TT · Todos os parceiros" : "TT",
+      title: portfolioLabel ? `TT · ${portfolioLabel}` : focused ? "TT · Todos os parceiros" : "TT",
       lead: leadColumn ? showPerformance(tower.total[leadColumn.key], leadColumn) : undefined,
       items: visibleColumns.map((column) => ({
         label: column.label,
@@ -2029,7 +2038,11 @@ function ServiceTowersPanel({
                       "min-w-[168px] max-w-[168px] bg-muted font-semibold text-foreground sm:min-w-[240px] sm:max-w-[240px]",
                     )}
                   >
-                    {focused ? "TT · Todos os parceiros" : "TT"}
+                    {portfolioLabel
+                      ? `TT · ${portfolioLabel}`
+                      : focused
+                        ? "TT · Todos os parceiros"
+                        : "TT"}
                   </TableCell>
                   {visibleColumns.map((column) => (
                     <TableCell

@@ -215,7 +215,7 @@ function towerYtdSummary(
 }
 
 function ExecutiveReportPage() {
-  const { effectiveSelected, role } = usePartnerFilter();
+  const { effectiveSelected, role, selectedGnId } = usePartnerFilter();
   const { data: partners = [], isPending: partnersLoading } = usePartners();
   const { data: mobile, isLoading: mobileLoading } = useMobile();
   const { data: ftth, isLoading: ftthLoading } = useFtth();
@@ -226,11 +226,14 @@ function ExecutiveReportPage() {
   effectiveSelected.forEach((partner) => scopeQuery.append("partner", partner));
   const ready = role === "director" || role === "gn";
   const resultsQuery = useQuery({
-    queryKey: ["report-results", role],
+    queryKey: ["report-results", role, selectedGnId],
     enabled: ready,
     retry: false,
     queryFn: async ({ signal }) => {
-      const response = await fetch("/api/data/resultados", { cache: "no-store", signal });
+      const response = await fetch(
+        selectedGnId === null ? "/api/data/resultados" : `/api/data/resultados?gn=${selectedGnId}`,
+        { cache: "no-store", signal },
+      );
       if (!response.ok) throw new Error("Não foi possível carregar os dados do relatório.");
       return response.json() as Promise<RuntimeResults>;
     },

@@ -35,7 +35,8 @@ export const Route = createFileRoute("/movel")({
 
 function Page() {
   const { data, isLoading, error, refetch } = useMobile();
-  const { effectiveSelected, selected, role, allowedPartnerIds } = usePartnerFilter();
+  const { effectiveSelected, selected, role, allowedPartnerIds, hasNoPartnersInScope } =
+    usePartnerFilter();
   const { data: partners = [] } = usePartners();
 
   /**
@@ -47,13 +48,15 @@ function Page() {
     [partners, selected],
   );
   const allowedCount = allowedPartnerIds?.length ?? 0;
-  const scopeLabel = selected.length
-    ? selected.length === 1
-      ? selectedNames[0]
-      : `${selected.length} parceiros selecionados`
-    : role === "gn"
-      ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
-      : "Todos os parceiros (consolidado)";
+  const scopeLabel = hasNoPartnersInScope
+    ? "Nenhum parceiro no recorte"
+    : selected.length
+      ? selected.length === 1
+        ? selectedNames[0]
+        : `${selected.length} parceiros selecionados`
+      : role === "gn"
+        ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
+        : "Todos os parceiros (consolidado)";
 
   const partnerRows = data?.porParceiro ?? [];
   const composition = data?.composicao ?? [];

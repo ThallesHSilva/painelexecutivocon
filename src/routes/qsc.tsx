@@ -801,7 +801,7 @@ function PulseStrip({ metrics, competence }: { metrics: QscMetricSeries[]; compe
 }
 
 function QscPage() {
-  const { selected, role, allowedPartnerIds } = usePartnerFilter();
+  const { selected, role, allowedPartnerIds, hasNoPartnersInScope } = usePartnerFilter();
   const { data: partners = [] } = usePartners();
   const { data, isLoading, isFetching, error, refetch } = useQsc();
 
@@ -831,13 +831,15 @@ function QscPage() {
   );
   const allowedCount = allowedPartnerIds?.length ?? 0;
   const hasNoAuthorizedPartners = role === "gn" && allowedCount === 0;
-  const scopeLabel = selected.length
-    ? selected.length === 1
-      ? selectedNames[0]
-      : `${selected.length} parceiros selecionados`
-    : role === "gn"
-      ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
-      : "Todos os parceiros (consolidado)";
+  const scopeLabel = hasNoPartnersInScope
+    ? "Nenhum parceiro no recorte"
+    : selected.length
+      ? selected.length === 1
+        ? selectedNames[0]
+        : `${selected.length} parceiros selecionados`
+      : role === "gn"
+        ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
+        : "Todos os parceiros (consolidado)";
 
   const metricsByDomain = (domain: QscDomain) =>
     detailMetrics.filter((metric) => metric.domain === domain);
