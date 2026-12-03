@@ -107,7 +107,7 @@ export async function renderProductRankingImage(
           panel.totalHeight,
       ),
     ) +
-    100;
+    32;
   canvas.width = width * scale;
   canvas.height = height * scale;
   ctx.scale(scale, scale);
@@ -345,20 +345,6 @@ export async function renderProductRankingImage(
     text("Total TT", x + 64, y + totalHeight / 2 + 6, 16, "#FFFFFF", 750);
     paintMetrics(product.total, y, totalHeight, true);
   });
-  text(
-    "% = Real ÷ Meta · Gap TT = Real − Meta · YoY = comparação com o período anterior.",
-    margin,
-    height - 54,
-    13,
-    colors.muted,
-  );
-  text(
-    "— sem base de cálculo · 0 representa resultado zero · desempate por nome do parceiro.",
-    margin,
-    height - 30,
-    13,
-    colors.muted,
-  );
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Falha ao gerar PNG."))),
