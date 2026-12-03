@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { fmtDec, fmtPct } from "@/lib/format";
 import { readXlsxRows } from "@/lib/xlsx-reader";
 import { TowerRankingExport } from "@/components/TowerRankingExport";
+import { ProductRankingExport } from "@/components/ProductRankingExport";
 import { towerRanking, towerRankingColumns } from "@/lib/tower-ranking-image";
 import { resultadosYoyCells, resultadosYoyColumns } from "@/lib/resultados-yoy-columns";
 import type {
@@ -600,7 +601,12 @@ export const Route = createFileRoute("/resultados")({
 });
 
 function ResultadosPage() {
-  const { effectiveSelected: selected, hasNoPartnersInScope, selectedGnId } = usePartnerFilter();
+  const {
+    effectiveSelected: selected,
+    hasNoPartnersInScope,
+    selectedGnId,
+    selectedGn,
+  } = usePartnerFilter();
   const { data: partners = [] } = usePartners();
   const { data: qscData } = useQsc();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -982,6 +988,14 @@ function ResultadosPage() {
           ) : (
             <PeriodPanel
               rows={rows}
+              actions={
+                <ProductRankingExport
+                  records={sourceRecords}
+                  scope={selectedGn ? `Carteira GN: ${selectedGn.name}` : "Parceiros autorizados"}
+                  period={reportSource?.period}
+                  previousPeriod={reportSource?.previousPeriod}
+                />
+              }
               period="current"
               periodLabel={reportSource?.period}
               previousPeriodLabel={reportSource?.previousPeriod}
@@ -1109,12 +1123,14 @@ function PeriodPanel({
   periodLabel: sourcePeriod,
   previousPeriodLabel,
   scopeLabel,
+  actions,
 }: {
   rows: ResultRow[];
   period: "previous" | "current";
   periodLabel?: string;
   previousPeriodLabel?: string;
   scopeLabel: string;
+  actions?: ReactNode;
 }) {
   const calculationKey = period;
   const inputKey = period === "current" ? "currentInput" : "previousInput";
@@ -1195,7 +1211,12 @@ function PeriodPanel({
   });
 
   return (
-    <Section title="Resultado por produto" description={description} bodyClassName="p-0">
+    <Section
+      title="Resultado por produto"
+      description={description}
+      bodyClassName="p-0"
+      actions={actions}
+    >
       {rows.length === 0 ? (
         <div className="p-4 md:p-5">
           <EmptyState
