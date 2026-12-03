@@ -994,6 +994,7 @@ function ResultadosPage() {
                   scope={selectedGn ? `Carteira GN: ${selectedGn.name}` : "Parceiros autorizados"}
                   period={reportSource?.period}
                   previousPeriod={reportSource?.previousPeriod}
+                  monthsElapsed={reportSource?.monthsElapsed ?? 1}
                 />
               }
               period="current"

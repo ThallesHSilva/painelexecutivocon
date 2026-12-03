@@ -8,7 +8,7 @@ export type ProductRankingRow = {
   partner: string;
   attainment: number | null;
   gap: number;
-  yoyValue: number;
+  average: number;
   yoy: number | null;
 };
 export type ProductRanking = {
@@ -25,16 +25,22 @@ const companyKey = (value: string) =>
     .replace(/[^a-zA-Z0-9]/g, "")
     .toLowerCase();
 type Totals = { partner: string; meta: number; real: number; previousReal: number };
-const calculate = ({ partner, meta, real, previousReal }: Totals): ProductRankingRow => ({
+const calculate = (
+  { partner, meta, real, previousReal }: Totals,
+  monthsElapsed: number,
+): ProductRankingRow => ({
   partner,
   attainment: meta > 0 ? real / meta : null,
   gap: real - meta,
-  yoyValue: real - previousReal,
+  average: monthsElapsed > 0 ? real / monthsElapsed : 0,
   yoy: previousReal > 0 ? real / previousReal - 1 : null,
 });
 
 /** Aggregate duplicate partner/product rows before calculating ratios, just like the table. */
-export function buildProductRankings(records: ProductRankingRecord[]): ProductRanking[] {
+export function buildProductRankings(
+  records: ProductRankingRecord[],
+  monthsElapsed: number,
+): ProductRanking[] {
   const products = new Map<string, Map<string, Totals>>();
   for (const record of records) {
     const partners = products.get(record.product) ?? new Map<string, Totals>();
@@ -52,12 +58,14 @@ export function buildProductRankings(records: ProductRankingRecord[]): ProductRa
     products.set(record.product, partners);
   }
   return [...products].map(([title, partners]) => {
-    const rows = [...partners.values()].map(calculate).sort((a, b) => {
-      if (a.attainment === null || b.attainment === null) {
-        if (a.attainment !== b.attainment) return a.attainment === null ? 1 : -1;
-      } else if (a.attainment !== b.attainment) return b.attainment - a.attainment;
-      return a.partner.localeCompare(b.partner, "pt-BR");
-    });
+    const rows = [...partners.values()]
+      .map((values) => calculate(values, monthsElapsed))
+      .sort((a, b) => {
+        if (a.attainment === null || b.attainment === null) {
+          if (a.attainment !== b.attainment) return a.attainment === null ? 1 : -1;
+        } else if (a.attainment !== b.attainment) return b.attainment - a.attainment;
+        return a.partner.localeCompare(b.partner, "pt-BR");
+      });
     const total = calculate(
       [...partners.values()].reduce<Totals>(
         (sum, row) => ({
@@ -68,6 +76,7 @@ export function buildProductRankings(records: ProductRankingRecord[]): ProductRa
         }),
         { partner: "Total TT", meta: 0, real: 0, previousReal: 0 },
       ),
+      monthsElapsed,
     );
     return { id: title, title, rows, total };
   });

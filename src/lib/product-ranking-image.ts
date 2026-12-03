@@ -18,7 +18,7 @@ const colors = {
 const columns = [
   { key: "attainment", label: "%", width: 100, percent: true },
   { key: "gap", label: "Gap TT", width: 140, percent: false },
-  { key: "yoyValue", label: "YoY R$", width: 140, percent: false },
+  { key: "average", label: "Média/mês", width: 140, percent: false },
   { key: "yoy", label: "YoY %", width: 110, percent: true },
 ] as const;
 const numberFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -253,9 +253,11 @@ export async function renderProductRankingImage(
           ? "#FFFFFF"
           : value === null
             ? colors.muted
-            : positive
-              ? colors.green
-              : colors.red;
+            : column.key === "average"
+              ? colors.ink
+              : positive
+                ? colors.green
+                : colors.red;
         const right = left + column.width - 12;
         if (column.key === "attainment" && lines.length === 1) {
           const label = display(value, true);
