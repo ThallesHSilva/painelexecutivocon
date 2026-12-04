@@ -737,10 +737,9 @@ function SemesterHistoryPanel({
  * percentual das tabelas, para não sugerir uma segunda fonte de verdade.
  */
 function PulseStrip({ metrics, competence }: { metrics: QscMetricSeries[]; competence: string }) {
-  const previous = previousCompetence(competence);
   const pulseMetrics = PULSE_METRIC_IDS.flatMap((id) => {
     const metric = metrics.find((item) => item.id === id);
-    const point = metric?.history.find((item) => item.competence === previous) ?? null;
+    const point = metric?.history.find((item) => item.competence === competence) ?? null;
     return metric ? [{ metric, point }] : [];
   });
 
@@ -749,7 +748,7 @@ function PulseStrip({ metrics, competence }: { metrics: QscMetricSeries[]; compe
   return (
     <section aria-labelledby="qsc-pulso">
       <h2 id="qsc-pulso" className="mb-2 text-[13px] font-semibold text-muted-foreground">
-        Indicadores críticos · competência {formatCompetence(previous)}
+        Indicadores críticos · competência {formatCompetence(competence)}
       </h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {pulseMetrics.map(({ metric, point }) => {
@@ -810,7 +809,10 @@ function QscPage() {
   const currentCompetence = data?.competence ?? calendarCompetence;
   const hasCurrentCompetence = data?.available ?? false;
   const metrics = useMemo(() => data?.metrics ?? [], [data]);
-  const detailCompetence = previousCompetence(currentCompetence);
+  const detailCompetence =
+    currentCompetence < calendarCompetence
+      ? currentCompetence
+      : previousCompetence(calendarCompetence);
   const detailMetrics = useMemo(
     () =>
       metrics.map((metric) => ({
@@ -839,7 +841,7 @@ function QscPage() {
         : `${selected.length} parceiros selecionados`
       : role === "gn"
         ? `${allowedCount} ${allowedCount === 1 ? "parceiro autorizado" : "parceiros autorizados"}`
-        : "Todos os parceiros (consolidado)";
+        : "Geral";
 
   const metricsByDomain = (domain: QscDomain) =>
     detailMetrics.filter((metric) => metric.domain === domain);
@@ -921,7 +923,7 @@ function QscPage() {
             updateFrequency={data?.updateFrequency}
           />
 
-          <PulseStrip metrics={metrics} competence={currentCompetence} />
+          <PulseStrip metrics={detailMetrics} competence={detailCompetence} />
 
           {(["carteira", "fixa", "movel"] as QscDomain[]).map((domain) => (
             <DomainPanel

@@ -249,8 +249,13 @@ async function listQscInputs(qscDirectory: string) {
 async function listQscSummaryInputs(qscDirectory: string) {
   if (!(await exists(qscDirectory))) return [];
   const partnersDirectory = path.join(qscDirectory, "partners");
-  if (!(await exists(partnersDirectory))) return [];
-  const inputs: string[] = [];
+  const generalDirectory = path.join(qscDirectory, "general");
+  const inputs: string[] = (await exists(generalDirectory))
+    ? (await readdir(generalDirectory))
+        .filter((name) => /\.xlsx$/i.test(name))
+        .map((name) => path.join(generalDirectory, name))
+    : [];
+  if (!(await exists(partnersDirectory))) return inputs.sort();
   const partnerEntries = await readdir(partnersDirectory, { withFileTypes: true });
   for (const partnerEntry of partnerEntries.filter((entry) => entry.isDirectory())) {
     const partnerDirectory = path.join(partnersDirectory, partnerEntry.name);
@@ -645,6 +650,7 @@ export const Route = createFileRoute("/api/data/upload")({
             const metadata = JSON.parse(metadataOutput) as {
               domain: "carteira" | "fixa" | "movel";
               partnerName: string;
+              isGeneral: boolean;
               sourceCompetence: string;
               qscType: string;
             };
@@ -665,10 +671,15 @@ export const Route = createFileRoute("/api/data/upload")({
                 `O arquivo informa ${metadata.qscType}, mas foi enviado como ${kind}.`,
               );
             }
-            const sourcePartner = await canonicalQscPartner(
-              metadata.partnerName,
-              snapshotDirectory,
-            );
+            if (metadata.isGeneral && user?.role !== "director") {
+              return Response.json(
+                { message: "Somente o diretor pode importar a base geral do QSC." },
+                { status: 403 },
+              );
+            }
+            const sourcePartner = metadata.isGeneral
+              ? { id: "__general__", name: "Geral" }
+              : await canonicalQscPartner(metadata.partnerName, snapshotDirectory);
             if (user?.role === "gn" && !user.partnerIds.includes(sourcePartner.id)) {
               return Response.json(
                 {
@@ -681,7 +692,9 @@ export const Route = createFileRoute("/api/data/upload")({
               partnerSlug(sourcePartner.id) ||
               partnerSlug(sourcePartner.name) ||
               "parceiro-nao-informado";
-            const partnerDirectory = path.join(qscDirectory, "partners", storagePartnerId);
+            const partnerDirectory = metadata.isGeneral
+              ? path.join(qscDirectory, "general")
+              : path.join(qscDirectory, "partners", storagePartnerId);
             await mkdir(partnerDirectory, { recursive: true });
             const finalPath = path.join(
               partnerDirectory,

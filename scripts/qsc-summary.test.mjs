@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aggregateRecords, parseQscSummaryRows } from "./process-qsc-summary.mjs";
+import {
+  aggregateRecords,
+  buildQscSummaryData,
+  parseQscSummaryRows,
+} from "./process-qsc-summary.mjs";
 
 const filters = (type) =>
   `Filtros aplicados:\nTIPO_QSC é ${type}\nGRUPO_REDE_TERMO é VITALE TELECOM\nanomestxt é 202609\nTIPO_QSC não é (Em branco)`;
@@ -79,4 +83,47 @@ test("recalcula a nota consolidada pela faixa em vez de somar notas dos parceiro
     [8, 100, 0.08],
   );
   assert.deepEqual([consolidated[0].note, consolidated[0].band], [15, "1"]);
+});
+
+test("aceita o resumo geral sem parceiro e preserva os KPIs informados", () => {
+  const parsed = parseQscSummaryRows([
+    ["-", "Resultado", "KPI 1", "KPI 2", "%", "Nota", "Faixa_resumo"],
+    ["Movel", "EC Score", 336, 2755, 0.1219, 23, "2"],
+    [
+      "Filtros aplicados:\nTIPO_QSC \u00e9 Movel\nNM_DIRETORIA \u00e9 CONSULTIVO\nanomestxt \u00e9 202611",
+    ],
+  ]);
+  assert.equal(parsed.isGeneral, true);
+  assert.equal(parsed.partnerName, "Geral");
+  assert.equal(parsed.records[0].percent, 0.1219);
+  assert.equal(parsed.records[0].note, 23);
+  assert.equal(parsed.competence, "2026-11");
+});
+
+test("nao aceita resumo geral sem tipo ou competencia", () => {
+  assert.throws(
+    () => parseQscSummaryRows([["Filtros aplicados:\nTIPO_QSC \u00e9 Movel"]]),
+    /anomestxt/,
+  );
+});
+
+test("separa a base geral da soma e da lista de parceiros", () => {
+  const rows = [
+    ["-", "Resultado", "KPI 1", "KPI 2", "%", "Nota", "Faixa_resumo"],
+    ["Movel", "EC Score", 336, 2755, 0.1219, 23, "2"],
+    ["Filtros aplicados:\nTIPO_QSC \u00e9 Movel\nanomestxt \u00e9 202611"],
+  ];
+  const general = parseQscSummaryRows(rows);
+  const partner = parseQscSummaryRows([
+    ...rows.slice(0, 2),
+    [rows[2][0] + "\nGRUPO_REDE_TERMO \u00e9 PARCEIRO A"],
+  ]);
+  const data = buildQscSummaryData([general, partner]);
+  assert.deepEqual(data.partners, [{ id: "parceiro-a", name: "PARCEIRO A" }]);
+  for (const id of ["__all__", "__general__", "parceiro-a"]) {
+    const metrics = data.scopes.find((scope) => scope.id === id).metrics;
+    assert.equal(metrics.length, 1);
+    assert.equal(metrics[0].latest.numerator, 336);
+    assert.equal(metrics[0].latest.value, 0.1219);
+  }
 });

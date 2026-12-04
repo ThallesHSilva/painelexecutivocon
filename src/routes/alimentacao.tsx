@@ -102,17 +102,17 @@ const EXPECTED_BASES = [
   {
     number: "06",
     title: "QSC Carteira",
-    description: "Indicadores de qualidade da carteira",
+    description: "Resumo por parceiro ou geral da qualidade da carteira",
   },
   {
     number: "07",
     title: "QSC Fixa",
-    description: "Indicadores de qualidade banda larga",
+    description: "Resumo por parceiro ou geral da qualidade banda larga",
   },
   {
     number: "08",
     title: "QSC Móvel",
-    description: "Indicadores de qualidade móvel",
+    description: "Resumo por parceiro ou geral da qualidade móvel",
   },
   {
     number: "09",

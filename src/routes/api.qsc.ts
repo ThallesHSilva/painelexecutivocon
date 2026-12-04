@@ -172,7 +172,16 @@ export const Route = createFileRoute("/api/qsc")({
         let metrics: QscMetricSeries[] = [];
         let rows = 0;
 
-        if (!hasPartnerFilter || selectedIds.length === qscSnapshot.partners.length) {
+        const generalScope = !hasPartnerFilter
+          ? qscSnapshot.scopes.find((item) => item.id === "__general__" && item.metrics.length > 0)
+          : undefined;
+        if (generalScope) {
+          metrics = metricsForScope(generalScope, competence);
+          rows =
+            generalScope.rowsByCompetence[
+              competence as keyof typeof generalScope.rowsByCompetence
+            ] ?? 0;
+        } else if (!hasPartnerFilter) {
           const scope = qscSnapshot.scopes.find((item) => item.id === ALL_SCOPE_ID);
           metrics = metricsForScope(scope, competence);
           rows = scope?.rowsByCompetence[competence as keyof typeof scope.rowsByCompetence] ?? 0;
@@ -194,7 +203,7 @@ export const Route = createFileRoute("/api/qsc")({
           metrics,
           ...qscDomainHistoryResult(
             qscSnapshot.scopes,
-            selectedIds,
+            generalScope ? ["__general__"] : selectedIds,
             qscSnapshot.competencies,
             competence,
           ),

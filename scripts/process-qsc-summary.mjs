@@ -118,10 +118,12 @@ function columnIndex(headers, matcher) {
 export function parseQscSummaryRows(rows, sourceName = "") {
   const filters = filterBlock(rows);
   const qscType = filterValue(filters, "TIPO_QSC");
-  const partnerName = filterValue(filters, "GRUPO_REDE_TERMO");
+  const partnerFilter = filterValue(filters, "GRUPO_REDE_TERMO");
+  const isGeneral = !partnerFilter;
+  const partnerName = partnerFilter || "Geral";
   const sourceCompetence = filterValue(filters, "anomestxt");
-  if (!qscType || !partnerName || !sourceCompetence) {
-    throw new Error("A base QSC precisa informar TIPO_QSC, GRUPO_REDE_TERMO e anomestxt.");
+  if (!qscType || !sourceCompetence) {
+    throw new Error("A base QSC precisa informar TIPO_QSC e anomestxt.");
   }
 
   const domain = domainForType(qscType);
@@ -184,6 +186,7 @@ export function parseQscSummaryRows(rows, sourceName = "") {
   return {
     sourceName: path.basename(sourceName),
     qscType,
+    isGeneral,
     domain,
     partnerName,
     sourceCompetence,
@@ -303,13 +306,19 @@ export function aggregateRecords(records) {
 export async function buildQscSummarySnapshot(filePaths) {
   const parsed = await Promise.all(filePaths.map(readQscSummary));
   const canonicalPartners = await readCanonicalPartners();
+  return buildQscSummaryData(parsed, canonicalPartners);
+}
+
+export function buildQscSummaryData(parsed, canonicalPartners = []) {
   const partners = new Map();
   const records = [];
   const source = [];
 
   for (const file of parsed) {
-    const partner = resolvePartner(file.partnerName, canonicalPartners);
-    partners.set(partner.id, partner);
+    const partner = file.isGeneral
+      ? { id: "__general__", name: "Geral" }
+      : resolvePartner(file.partnerName, canonicalPartners);
+    if (!file.isGeneral) partners.set(partner.id, partner);
     source.push({
       fileName: file.sourceName,
       domain: file.domain,
@@ -347,7 +356,16 @@ export async function buildQscSummarySnapshot(filePaths) {
     metrics: scopeRecords.map(metricFor),
   });
   const scopes = [
-    scopeFor("__all__", "Todos os parceiros", aggregateRecords(records)),
+    scopeFor(
+      "__all__",
+      "Todos os parceiros",
+      aggregateRecords(records.filter((record) => record.partnerId !== "__general__")),
+    ),
+    scopeFor(
+      "__general__",
+      "Geral",
+      records.filter((record) => record.partnerId === "__general__"),
+    ),
     ...partnerList.map((partner) =>
       scopeFor(
         partner.id,
