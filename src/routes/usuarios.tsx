@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Check,
   Clock3,
@@ -278,13 +278,20 @@ function UsersPage() {
                   : "Defina quais parceiros cada GN poderá consultar no painel."}
               </p>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => void loadData(role ?? undefined)}
-              className="shrink-0"
-            >
-              Atualizar lista
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {role === "director" && (
+                <Button asChild variant="outline">
+                  <Link to="/atividade">Uso da plataforma</Link>
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => void loadData(role ?? undefined)}
+                className="shrink-0"
+              >
+                Atualizar lista
+              </Button>
+            </div>
           </div>
         </section>
 

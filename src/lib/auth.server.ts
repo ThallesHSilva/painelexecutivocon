@@ -1,4 +1,5 @@
 import { clearSession, getSession, updateSession } from "@tanstack/react-start/server";
+import { recordActivity } from "./activity.server";
 import {
   createPendingUser,
   replaceUserPassword,
@@ -279,6 +280,7 @@ export async function login(email: string, password: string): Promise<LoginResul
   };
   registerUserLogin(storedUser.id);
   await writeSession(user);
+  recordActivity(user, "login");
   return { ok: true, user };
 }
 
@@ -362,6 +364,8 @@ export function assignPartnersToGn(id: number, partnerIds: string[]) {
 }
 
 export async function destroyAuthSession() {
+  const user = await readAuthUser();
+  if (user) recordActivity(user, "logout");
   await clearSession({ name: SESSION_NAME });
 }
 
@@ -395,5 +399,6 @@ export async function changeTemporaryPassword(user: AuthUser, password: string) 
     mustChangePassword: false,
     credentialVersion: stored.credentialVersion + 1,
   });
+  recordActivity(user, "password");
   return true;
 }

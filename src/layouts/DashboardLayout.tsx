@@ -20,6 +20,7 @@ import {
   LogOut,
   LoaderCircle,
   UserCog,
+  History,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -292,6 +293,13 @@ function Header({
               </Link>
             </Button>
           )}
+          {role === "director" && (
+            <Button asChild variant="outline" size="icon" className="shrink-0 text-primary">
+              <Link to="/atividade" aria-label="Uso da plataforma" title="Uso da plataforma">
+                <History className="size-4" />
+              </Link>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -309,7 +317,7 @@ function Header({
             <span className="hidden 2xl:inline">Sair</span>
           </Button>
         </div>
-        {role !== null && role !== "admin" && (
+        {role !== null && role !== "admin" && title !== "Uso da plataforma" && (
           <div
             className={role === "director" ? "grid grid-cols-2 gap-2 pb-3 sm:flex" : "flex pb-3"}
             aria-label="Filtros da visão"

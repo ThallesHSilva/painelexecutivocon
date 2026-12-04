@@ -17,6 +17,7 @@ import { pipeline } from "node:stream/promises";
 import { execFile } from "node:child_process";
 import { promisify, TextDecoder } from "node:util";
 import { isSameOriginRequest, readAuthUser } from "@/lib/auth.server";
+import { recordActivity } from "@/lib/activity.server";
 import {
   listDataImports,
   readDataSnapshot,
@@ -424,6 +425,7 @@ export const Route = createFileRoute("/api/data/upload")({
           ? path.join(uploadDirectory, "chunks", `${uploadId}.complete.json`)
           : null;
         const importedResponse = async (payload: Record<string, unknown>) => {
+          if (user && payload.imported) recordActivity(user, "upload", "/alimentacao", kind);
           if (completedUploadPath) {
             await mkdir(path.dirname(completedUploadPath), { recursive: true });
             await writeFile(completedUploadPath, JSON.stringify(payload), "utf8");

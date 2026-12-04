@@ -42,6 +42,18 @@ const authMiddleware = createMiddleware().server(async ({ request, pathname, nex
       const adminOnly = pathname.startsWith("/api/admin/");
       const directorOnly = pathname.startsWith("/api/director/");
       const accessManagement = pathname === "/usuarios";
+      if (pathname === "/atividade" && user.role !== "director") {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            "Cache-Control": "no-store",
+            Location: publicUrl(
+              user.role === "admin" ? "/usuarios" : "/resultados",
+              request,
+            ).toString(),
+          },
+        });
+      }
       if (adminOnly && user.role !== "admin") {
         return Response.json({ message: "Acesso restrito ao administrador." }, { status: 403 });
       }

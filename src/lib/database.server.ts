@@ -84,13 +84,24 @@ function databasePath() {
   return resolve(environment?.DATABASE_PATH || "data/mapa-parque.sqlite");
 }
 
-function getDatabase() {
+export function getDatabase() {
   if (database) return database;
   const path = databasePath();
   mkdirSync(dirname(path), { recursive: true });
   database = new DatabaseSync(path);
   database.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   database.exec(`
+    CREATE TABLE IF NOT EXISTS user_activity (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL, email TEXT NOT NULL,
+      action TEXT NOT NULL, page TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_activity_date ON user_activity(created_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_activity_user_date ON user_activity(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS activity_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT OR IGNORE INTO activity_metadata VALUES ('started_at', strftime('%Y-%m-%dT%H:%M:%fZ','now'));
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,

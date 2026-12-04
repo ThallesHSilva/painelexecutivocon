@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PartnerFilterProvider, ThemeProvider } from "@/contexts/AppContexts";
 import { Toaster } from "@/components/ui/sonner";
+import { ActivityTracker } from "@/components/ActivityTracker";
 
 function NotFoundComponent() {
   return (
@@ -94,9 +95,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Visão Carteira — Mapa Parque" },
-      { name: "twitter:description", content: "Painel executivo do Mapa Parque para visualizar oportunidades comerciais de móvel, FTTH e serviços digitais na carteira dos parceiros." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/280a057c-6359-4f76-8d2f-19ff68aa3793/id-preview-84e2418c--d70409f6-9719-47c9-ab73-afbbaa87e3d4.lovable.app-1784145047939.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/280a057c-6359-4f76-8d2f-19ff68aa3793/id-preview-84e2418c--d70409f6-9719-47c9-ab73-afbbaa87e3d4.lovable.app-1784145047939.png" },
+      {
+        name: "twitter:description",
+        content:
+          "Painel executivo do Mapa Parque para visualizar oportunidades comerciais de móvel, FTTH e serviços digitais na carteira dos parceiros.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/280a057c-6359-4f76-8d2f-19ff68aa3793/id-preview-84e2418c--d70409f6-9719-47c9-ab73-afbbaa87e3d4.lovable.app-1784145047939.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/280a057c-6359-4f76-8d2f-19ff68aa3793/id-preview-84e2418c--d70409f6-9719-47c9-ab73-afbbaa87e3d4.lovable.app-1784145047939.png",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -136,6 +149,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <PartnerFilterProvider>
+          <ActivityTracker />
           <Outlet />
         </PartnerFilterProvider>
         <Toaster position="bottom-right" closeButton richColors />

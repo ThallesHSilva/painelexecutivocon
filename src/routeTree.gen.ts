@@ -23,11 +23,13 @@ import { Route as InvasaoRouteImport } from './routes/invasao'
 import { Route as FtthRouteImport } from './routes/ftth'
 import { Route as CertificacaoRouteImport } from './routes/certificacao'
 import { Route as AvancadaRouteImport } from './routes/avancada'
+import { Route as AtividadeRouteImport } from './routes/atividade'
 import { Route as AlimentacaoRouteImport } from './routes/alimentacao'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiQuartilRouteImport } from './routes/api.quartil'
 import { Route as ApiQscRouteImport } from './routes/api.qsc'
 import { Route as ApiInvasaoRouteImport } from './routes/api.invasao'
+import { Route as ApiActivityRouteImport } from './routes/api.activity'
 import { Route as ApiDirectorGnsRouteImport } from './routes/api.director.gns'
 import { Route as ApiDirectorAccessRouteImport } from './routes/api.director.access'
 import { Route as ApiDataUploadRouteImport } from './routes/api.data.upload'
@@ -111,6 +113,11 @@ const AvancadaRoute = AvancadaRouteImport.update({
   path: '/avancada',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AtividadeRoute = AtividadeRouteImport.update({
+  id: '/atividade',
+  path: '/atividade',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlimentacaoRoute = AlimentacaoRouteImport.update({
   id: '/alimentacao',
   path: '/alimentacao',
@@ -134,6 +141,11 @@ const ApiQscRoute = ApiQscRouteImport.update({
 const ApiInvasaoRoute = ApiInvasaoRouteImport.update({
   id: '/api/invasao',
   path: '/api/invasao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiActivityRoute = ApiActivityRouteImport.update({
+  id: '/api/activity',
+  path: '/api/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDirectorGnsRoute = ApiDirectorGnsRouteImport.update({
@@ -200,6 +212,7 @@ const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alimentacao': typeof AlimentacaoRoute
+  '/atividade': typeof AtividadeRoute
   '/avancada': typeof AvancadaRoute
   '/certificacao': typeof CertificacaoRoute
   '/ftth': typeof FtthRoute
@@ -214,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/resultados': typeof ResultadosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/usuarios': typeof UsuariosRoute
+  '/api/activity': typeof ApiActivityRoute
   '/api/invasao': typeof ApiInvasaoRoute
   '/api/qsc': typeof ApiQscRoute
   '/api/quartil': typeof ApiQuartilRoute
@@ -233,6 +247,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alimentacao': typeof AlimentacaoRoute
+  '/atividade': typeof AtividadeRoute
   '/avancada': typeof AvancadaRoute
   '/certificacao': typeof CertificacaoRoute
   '/ftth': typeof FtthRoute
@@ -247,6 +262,7 @@ export interface FileRoutesByTo {
   '/resultados': typeof ResultadosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/usuarios': typeof UsuariosRoute
+  '/api/activity': typeof ApiActivityRoute
   '/api/invasao': typeof ApiInvasaoRoute
   '/api/qsc': typeof ApiQscRoute
   '/api/quartil': typeof ApiQuartilRoute
@@ -267,6 +283,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/alimentacao': typeof AlimentacaoRoute
+  '/atividade': typeof AtividadeRoute
   '/avancada': typeof AvancadaRoute
   '/certificacao': typeof CertificacaoRoute
   '/ftth': typeof FtthRoute
@@ -281,6 +298,7 @@ export interface FileRoutesById {
   '/resultados': typeof ResultadosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/usuarios': typeof UsuariosRoute
+  '/api/activity': typeof ApiActivityRoute
   '/api/invasao': typeof ApiInvasaoRoute
   '/api/qsc': typeof ApiQscRoute
   '/api/quartil': typeof ApiQuartilRoute
@@ -302,6 +320,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/alimentacao'
+    | '/atividade'
     | '/avancada'
     | '/certificacao'
     | '/ftth'
@@ -316,6 +335,7 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/sitemap.xml'
     | '/usuarios'
+    | '/api/activity'
     | '/api/invasao'
     | '/api/qsc'
     | '/api/quartil'
@@ -335,6 +355,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/alimentacao'
+    | '/atividade'
     | '/avancada'
     | '/certificacao'
     | '/ftth'
@@ -349,6 +370,7 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/sitemap.xml'
     | '/usuarios'
+    | '/api/activity'
     | '/api/invasao'
     | '/api/qsc'
     | '/api/quartil'
@@ -368,6 +390,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/alimentacao'
+    | '/atividade'
     | '/avancada'
     | '/certificacao'
     | '/ftth'
@@ -382,6 +405,7 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/sitemap.xml'
     | '/usuarios'
+    | '/api/activity'
     | '/api/invasao'
     | '/api/qsc'
     | '/api/quartil'
@@ -402,6 +426,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlimentacaoRoute: typeof AlimentacaoRoute
+  AtividadeRoute: typeof AtividadeRoute
   AvancadaRoute: typeof AvancadaRoute
   CertificacaoRoute: typeof CertificacaoRoute
   FtthRoute: typeof FtthRoute
@@ -416,6 +441,7 @@ export interface RootRouteChildren {
   ResultadosRoute: typeof ResultadosRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   UsuariosRoute: typeof UsuariosRoute
+  ApiActivityRoute: typeof ApiActivityRoute
   ApiInvasaoRoute: typeof ApiInvasaoRoute
   ApiQscRoute: typeof ApiQscRoute
   ApiQuartilRoute: typeof ApiQuartilRoute
@@ -533,6 +559,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AvancadaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/atividade': {
+      id: '/atividade'
+      path: '/atividade'
+      fullPath: '/atividade'
+      preLoaderRoute: typeof AtividadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/alimentacao': {
       id: '/alimentacao'
       path: '/alimentacao'
@@ -566,6 +599,13 @@ declare module '@tanstack/react-router' {
       path: '/api/invasao'
       fullPath: '/api/invasao'
       preLoaderRoute: typeof ApiInvasaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/activity': {
+      id: '/api/activity'
+      path: '/api/activity'
+      fullPath: '/api/activity'
+      preLoaderRoute: typeof ApiActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/director/gns': {
@@ -658,6 +698,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlimentacaoRoute: AlimentacaoRoute,
+  AtividadeRoute: AtividadeRoute,
   AvancadaRoute: AvancadaRoute,
   CertificacaoRoute: CertificacaoRoute,
   FtthRoute: FtthRoute,
@@ -672,6 +713,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResultadosRoute: ResultadosRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   UsuariosRoute: UsuariosRoute,
+  ApiActivityRoute: ApiActivityRoute,
   ApiInvasaoRoute: ApiInvasaoRoute,
   ApiQscRoute: ApiQscRoute,
   ApiQuartilRoute: ApiQuartilRoute,

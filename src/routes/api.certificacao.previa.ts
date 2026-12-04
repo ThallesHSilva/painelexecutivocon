@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isSameOriginRequest, readAuthUser } from "@/lib/auth.server";
 import { getCertificationPreview, saveCertificationPreview } from "@/lib/database.server";
 import { getDataSnapshot } from "@/lib/snapshots.server";
+import { recordActivity } from "@/lib/activity.server";
 
 function canAccessPartner(
   partnerId: string,
@@ -50,6 +51,7 @@ export const Route = createFileRoute("/api/certificacao/previa")({
           payload: body.payload,
           updatedBy: user.email,
         });
+        recordActivity(user, "certification", "/certificacao", partnerId);
         return Response.json(
           { saved: true, ...saved },
           { headers: { "Cache-Control": "no-store" } },

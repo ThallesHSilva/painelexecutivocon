@@ -8,6 +8,7 @@ import {
   usersForAdministration,
 } from "@/lib/auth.server";
 import { getDataSnapshot } from "@/lib/snapshots.server";
+import { recordActivity } from "@/lib/activity.server";
 
 type BaseUpdate = { available: boolean; updatedAt: string | null };
 type BaseUpdates = Record<
@@ -150,7 +151,8 @@ export const Route = createFileRoute("/api/director/access")({
         );
       },
       POST: async ({ request }) => {
-        if (!(await requireDirector()) || !isSameOriginRequest(request)) {
+        const actor = await requireDirector();
+        if (!actor || !isSameOriginRequest(request)) {
           return Response.json({ message: "Acesso restrito ao diretor." }, { status: 403 });
         }
         try {
@@ -176,6 +178,12 @@ export const Route = createFileRoute("/api/director/access")({
               { status: 409 },
             );
           }
+          recordActivity(
+            actor,
+            "access",
+            "/usuarios",
+            `Senha temporária atribuída ao usuário #${body.userId}`,
+          );
           return Response.json(
             { message: "Senha temporária atribuída. Informe-a ao usuário por um canal privado." },
             { headers: { "Cache-Control": "no-store" } },
@@ -188,7 +196,8 @@ export const Route = createFileRoute("/api/director/access")({
         }
       },
       PATCH: async ({ request }) => {
-        if (!(await requireDirector())) {
+        const actor = await requireDirector();
+        if (!actor) {
           return Response.json({ message: "Acesso restrito ao diretor." }, { status: 403 });
         }
         if (!isSameOriginRequest(request)) {
@@ -211,6 +220,7 @@ export const Route = createFileRoute("/api/director/access")({
         if (!assignPartnersToGn(userId, partnerIds)) {
           return Response.json({ message: "GN não encontrado." }, { status: 404 });
         }
+        recordActivity(actor, "access", "/usuarios", `Parceiros vinculados ao usuário #${userId}`);
         return Response.json({ updated: true }, { headers: { "Cache-Control": "no-store" } });
       },
     },
