@@ -104,6 +104,7 @@ export type ServiceTower = {
   sourceTitle: string;
   columns: Array<{ key: string; label: string; format: string }>;
   rows: Array<{
+    entityId?: string;
     partner: string;
     values: Record<string, string | number | null>;
   }>;

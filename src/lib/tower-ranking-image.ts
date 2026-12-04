@@ -44,9 +44,14 @@ export function towerImageColumns(tower: ServiceTower) {
 }
 
 /** The PNG uses its own report canvas, independent of viewport size and app theme. */
-export async function renderTowerRankingImage(towers: ServiceTower[], date: string): Promise<Blob> {
+export async function renderTowerRankingImage(
+  towers: ServiceTower[],
+  date: string,
+  caption: { entity?: "gn" | "partner"; inferredTargets?: boolean; sharedPartners?: boolean } = {},
+): Promise<Blob> {
   if (!towers.length || towers.length > 2) throw new Error("Selecione uma ou duas torres.");
   await document.fonts.ready;
+  const isGn = caption.entity === "gn";
   const width = 1200,
     margin = 32,
     gap = 24,
@@ -170,21 +175,30 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
             ? "Sem total positivo informado"
             : share > 1
               ? "Volumes excedem o total TT"
-              : `Top ${top.length} = ${format(share, false, true)} do total TT`,
+              : isGn && caption.sharedPartners
+                ? `Top ${top.length} por volume (carteiras compartilhadas)`
+                : `Top ${top.length} = ${format(share, false, true)} do total TT`,
         description: top.length
           ? top.map((row) => `${row.partner} (${format(metricValue(row), money)})`).join(" · ")
-          : "Nenhum parceiro com volume positivo.",
+          : isGn
+            ? "Nenhum GN com volume positivo."
+            : "Nenhum parceiro com volume positivo.",
         color: palette.purple,
         background: palette.soft,
       },
       {
         title: "DESTAQUES DO RANKING",
         kind: "trophy",
-        headline: ranked.length
-          ? `1º ${ranked[0].partner}${ratio ? ` · ${format(ranked[0].values[ratio.key], false, true)} em ${ratioLabel}` : ""}`
-          : "Sem parceiros nesta torre",
+        headline:
+          isGn && (!ratio || !ranked.some((row) => finite(row.values[ratio.key])))
+            ? "Sem percentual para classificar"
+            : ranked.length
+              ? `1º ${ranked[0].partner}${ratio ? ` · ${format(ranked[0].values[ratio.key], false, true)} em ${ratioLabel}` : ""}`
+              : isGn
+                ? "Sem GNs nesta torre"
+                : "Sem parceiros nesta torre",
         description: ratio
-          ? `${hits} parceiro(s) atingiram 100% ou mais.`
+          ? `${hits} ${isGn ? "GN(s)" : "parceiro(s)"} atingiram 100% ou mais.`
           : "Ordem conforme a base importada.",
         color: hits ? palette.green : palette.purple,
         background: hits ? palette.greenBg : palette.soft,
@@ -389,14 +403,31 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
   text("Ranking Produtos CON", 48, 94, 36, palette.white, 800);
   font(36, 800);
   const titleWidth = ctx.measureText("Ranking Produtos CON").width;
-  text("· Parceiros B2B", 60 + titleWidth, 94, 28, "#DFD0EF", 400);
-  text("Ranking completo do escopo autorizado", 48, 126, 16, "#E2D5F0");
+  text(isGn ? "· GNs" : "· Parceiros B2B", 60 + titleWidth, 94, 28, "#DFD0EF", 400);
+  text(
+    isGn
+      ? `Carteiras dos GNs · parceiros únicos no TT${caption.inferredTargets ? " · PC estimado" : ""}`
+      : "Ranking completo do escopo autorizado",
+    48,
+    126,
+    16,
+    "#E2D5F0",
+  );
   box(width - 264, 34, 216, 35, "rgba(255,255,255,.10)", 18, "rgba(255,255,255,.18)");
   box(width - 249, 48, 7, 7, "#5EE3A8", 4);
   text(`Imagem de ${date}`, width - 232, 57, 14, palette.white, 600);
-  const partnerCount = new Set(towers.flatMap((tower) => tower.rows.map((row) => key(row.partner))))
-    .size;
-  text(`${partnerCount} parceiro(s) no escopo`, width - 48, 98, 13, "#E2D5F0", 500, "right");
+  const partnerCount = new Set(
+    towers.flatMap((tower) => tower.rows.map((row) => row.entityId ?? key(row.partner))),
+  ).size;
+  text(
+    `${partnerCount} ${isGn ? "GN(s)" : "parceiro(s)"} no escopo`,
+    width - 48,
+    98,
+    13,
+    "#E2D5F0",
+    500,
+    "right",
+  );
 
   data.forEach((item, index) => {
     const { tower, metric, ratio, money, total, totalRatio, numeric } = item;
@@ -483,7 +514,7 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
     );
     box(x, panelY + 66, columnWidth, 36, "#FBFAFD", 0);
     text("#", x + 22, panelY + 89, 12, palette.muted, 700);
-    text("PARCEIRO", x + 68, panelY + 89, 12, palette.muted, 700);
+    text(isGn ? "GN" : "PARCEIRO", x + 68, panelY + 89, 12, palette.muted, 700);
     text(
       (metric?.label ?? "Valor").toLocaleUpperCase("pt-BR"),
       valueX,
@@ -510,7 +541,8 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
       if (finite(percentage) && percentage >= 1) box(x, rowY, columnWidth, rowHeight, "#F4FAF7", 0);
       ctx.fillStyle = palette.line;
       ctx.fillRect(x, rowY, columnWidth, 1);
-      const medal = position < 3;
+      const unranked = isGn && !finite(percentage);
+      const medal = position < 3 && !unranked;
       const medalColors = [
         ["#F6D27A", "#E2AE3D", "#5A3B00"],
         ["#DDE0E8", "#A7ADBC", "#2F3442"],
@@ -522,7 +554,7 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
         : palette.neutralBg;
       box(x + 18, rowY + (rowHeight - 26) / 2, 34, 26, medalFill, 7);
       text(
-        `${position + 1}º`,
+        unranked ? "—" : `${position + 1}º`,
         x + 35,
         rowY + rowHeight / 2 + 5,
         13,
@@ -582,7 +614,7 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
     });
     if (!ranked.length) {
       text(
-        "Nenhum parceiro neste escopo",
+        isGn ? "Nenhum GN neste escopo" : "Nenhum parceiro neste escopo",
         x + columnWidth / 2,
         rowY + 55,
         16,
@@ -656,7 +688,13 @@ export async function renderTowerRankingImage(towers: ServiceTower[], date: stri
       insightY += insight.height + 12;
     });
   });
-  text("Totais e percentuais TT do escopo preservados.", margin, height - 30, 13, palette.muted);
+  text(
+    isGn ? "TT consolidado de parceiros únicos." : "Totais e percentuais TT do escopo preservados.",
+    margin,
+    height - 30,
+    13,
+    palette.muted,
+  );
   text(
     "— dado não informado · 0 zero informado",
     width - margin,

@@ -3,7 +3,7 @@ import type { ResultadosYoySnapshot } from "./snapshot-types";
 export type ProductRankingRecord = Pick<
   ResultadosYoySnapshot["records"][number],
   "company" | "product" | "meta" | "real" | "previousReal"
->;
+> & { companyId?: string };
 export type ProductRankingRow = {
   partner: string;
   attainment: number | null;
@@ -44,7 +44,7 @@ export function buildProductRankings(
   const products = new Map<string, Map<string, Totals>>();
   for (const record of records) {
     const partners = products.get(record.product) ?? new Map<string, Totals>();
-    const key = companyKey(record.company);
+    const key = record.companyId ?? companyKey(record.company);
     const totals = partners.get(key) ?? {
       partner: record.company,
       meta: 0,

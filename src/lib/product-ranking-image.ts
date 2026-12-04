@@ -1,6 +1,11 @@
 import type { ProductRanking, ProductRankingRow } from "./product-ranking";
 
-export type ProductRankingCaption = { scope?: string; period?: string; previousPeriod?: string };
+export type ProductRankingCaption = {
+  scope?: string;
+  period?: string;
+  previousPeriod?: string;
+  entity?: "gn" | "partner";
+};
 const colors = {
   background: "#F5F3F9",
   ink: "#1B1030",
@@ -184,8 +189,24 @@ export async function renderProductRankingImage(
     ctx.stroke();
   }
   ctx.restore();
-  text("RESULTADO POR PRODUTO · PARCEIROS B2B", 48, 47, 13, "#D3B5F2", 650);
-  text("Ranking de parceiros", 48, 96, 38, "#FFFFFF", 800);
+  text(
+    caption.entity === "gn"
+      ? "RESULTADO POR PRODUTO · GNs"
+      : "RESULTADO POR PRODUTO · PARCEIROS B2B",
+    48,
+    47,
+    13,
+    "#D3B5F2",
+    650,
+  );
+  text(
+    caption.entity === "gn" ? "Ranking de GNs" : "Ranking de parceiros",
+    48,
+    96,
+    38,
+    "#FFFFFF",
+    800,
+  );
   paragraph(caption.scope ?? "Parceiros autorizados", 48, 131, width - 355, 16, "#E2D5F0");
   const period = [
     caption.period ? `Período: ${caption.period}` : "",
@@ -211,7 +232,7 @@ export async function renderProductRankingImage(
     );
     text("Atingimento consolidado", x + panelWidth - 24, 280, 13, colors.muted, 500, "right");
     text(
-      `${product.rows.length} parceiro(s) · ordem decrescente por %`,
+      `${product.rows.length} ${caption.entity === "gn" ? "GN(s)" : "parceiro(s)"} · ordem decrescente por %`,
       x + 24,
       194 + summaryHeight - 23,
       13,
@@ -228,7 +249,7 @@ export async function renderProductRankingImage(
     const headingY = panelY + headerHeight;
     box(x, headingY, panelWidth, 42, "#FBFAFD", 0);
     text("#", x + 22, headingY + 27, 12, colors.muted, 700);
-    text("PARCEIRO", x + 64, headingY + 27, 12, colors.muted, 700);
+    text(caption.entity === "gn" ? "GN" : "PARCEIRO", x + 64, headingY + 27, 12, colors.muted, 700);
     let columnX = x + numberStart;
     columns.forEach((column) => {
       text(
@@ -307,13 +328,15 @@ export async function renderProductRankingImage(
         ["#DDE0E8", "#2F3442"],
         ["#E5AE86", "#4A2209"],
       ];
-      box(x + 18, y + (h - 28) / 2, 34, 28, medals[position]?.[0] ?? "#F1EFF5", 7);
+      const medal =
+        caption.entity === "gn" && row.attainment === null ? undefined : medals[position];
+      box(x + 18, y + (h - 28) / 2, 34, 28, medal?.[0] ?? "#F1EFF5", 7);
       text(
-        `${position + 1}º`,
+        caption.entity === "gn" && row.attainment === null ? "—" : `${position + 1}º`,
         x + 35,
         y + h / 2 + 5,
         13,
-        medals[position]?.[1] ?? colors.muted,
+        medal?.[1] ?? colors.muted,
         750,
         "center",
       );
@@ -333,7 +356,7 @@ export async function renderProductRankingImage(
     });
     if (!product.rows.length) {
       text(
-        "Nenhum parceiro neste produto",
+        caption.entity === "gn" ? "Nenhum GN neste produto" : "Nenhum parceiro neste produto",
         x + panelWidth / 2,
         y + 55,
         16,

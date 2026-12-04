@@ -34,7 +34,7 @@ export function normalizeCompany(value: string) {
     .toLowerCase();
 }
 
-function createPartnerNameResolver(partners: Partner[]) {
+export function createPartnerNameResolver(partners: Partner[]) {
   const canonicalNames = partners.map((partner) => ({
     name: partner.name,
     key: normalizeCompany(partner.name),

@@ -30,6 +30,7 @@ import { Route as ApiQuartilRouteImport } from './routes/api.quartil'
 import { Route as ApiQscRouteImport } from './routes/api.qsc'
 import { Route as ApiInvasaoRouteImport } from './routes/api.invasao'
 import { Route as ApiActivityRouteImport } from './routes/api.activity'
+import { Route as ApiDirectorRankingsRouteImport } from './routes/api.director.rankings'
 import { Route as ApiDirectorGnsRouteImport } from './routes/api.director.gns'
 import { Route as ApiDirectorAccessRouteImport } from './routes/api.director.access'
 import { Route as ApiDataUploadRouteImport } from './routes/api.data.upload'
@@ -148,6 +149,11 @@ const ApiActivityRoute = ApiActivityRouteImport.update({
   path: '/api/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDirectorRankingsRoute = ApiDirectorRankingsRouteImport.update({
+  id: '/api/director/rankings',
+  path: '/api/director/rankings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDirectorGnsRoute = ApiDirectorGnsRouteImport.update({
   id: '/api/director/gns',
   path: '/api/director/gns',
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/api/data/upload': typeof ApiDataUploadRoute
   '/api/director/access': typeof ApiDirectorAccessRoute
   '/api/director/gns': typeof ApiDirectorGnsRoute
+  '/api/director/rankings': typeof ApiDirectorRankingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByTo {
   '/api/data/upload': typeof ApiDataUploadRoute
   '/api/director/access': typeof ApiDirectorAccessRoute
   '/api/director/gns': typeof ApiDirectorGnsRoute
+  '/api/director/rankings': typeof ApiDirectorRankingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/api/data/upload': typeof ApiDataUploadRoute
   '/api/director/access': typeof ApiDirectorAccessRoute
   '/api/director/gns': typeof ApiDirectorGnsRoute
+  '/api/director/rankings': typeof ApiDirectorRankingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -351,6 +360,7 @@ export interface FileRouteTypes {
     | '/api/data/upload'
     | '/api/director/access'
     | '/api/director/gns'
+    | '/api/director/rankings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -386,6 +396,7 @@ export interface FileRouteTypes {
     | '/api/data/upload'
     | '/api/director/access'
     | '/api/director/gns'
+    | '/api/director/rankings'
   id:
     | '__root__'
     | '/'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/api/data/upload'
     | '/api/director/access'
     | '/api/director/gns'
+    | '/api/director/rankings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -457,6 +469,7 @@ export interface RootRouteChildren {
   ApiDataUploadRoute: typeof ApiDataUploadRoute
   ApiDirectorAccessRoute: typeof ApiDirectorAccessRoute
   ApiDirectorGnsRoute: typeof ApiDirectorGnsRoute
+  ApiDirectorRankingsRoute: typeof ApiDirectorRankingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -608,6 +621,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/director/rankings': {
+      id: '/api/director/rankings'
+      path: '/api/director/rankings'
+      fullPath: '/api/director/rankings'
+      preLoaderRoute: typeof ApiDirectorRankingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/director/gns': {
       id: '/api/director/gns'
       path: '/api/director/gns'
@@ -729,6 +749,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDataUploadRoute: ApiDataUploadRoute,
   ApiDirectorAccessRoute: ApiDirectorAccessRoute,
   ApiDirectorGnsRoute: ApiDirectorGnsRoute,
+  ApiDirectorRankingsRoute: ApiDirectorRankingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

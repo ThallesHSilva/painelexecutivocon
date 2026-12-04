@@ -29,6 +29,7 @@ export function RankingImageExport<T extends { id: string; title: string }>({
   singleLabel,
   imageAlt,
   filenamePrefix,
+  comparison,
 }: {
   items: T[];
   activeIndex?: number;
@@ -41,6 +42,13 @@ export function RankingImageExport<T extends { id: string; title: string }>({
   singleLabel: string;
   imageAlt: string;
   filenamePrefix: string;
+  comparison?: {
+    value: "partners" | "gns";
+    onChange: (value: "partners" | "gns") => void;
+    loading: boolean;
+    error: boolean;
+    retry: () => void;
+  };
 }) {
   const [open, setOpen] = useState(false);
   const [first, setFirst] = useState(0);
@@ -56,6 +64,15 @@ export function RankingImageExport<T extends { id: string; title: string }>({
     let url = "";
     setPreview("");
     setError("");
+    if (comparison?.loading) return;
+    if (comparison?.error) {
+      setError("Não foi possível carregar os GNs. Tente novamente.");
+      return;
+    }
+    if (!items.length) {
+      setError("Nenhum dado disponível para esta comparação.");
+      return;
+    }
     const selected = [items[first], second >= 0 ? items[second] : null].filter((t): t is T => !!t);
     if (!selected.length || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       setError("Selecione uma opção e uma data válida.");
@@ -74,7 +91,7 @@ export function RankingImageExport<T extends { id: string; title: string }>({
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [open, items, first, second, date, renderImage]);
+  }, [open, items, first, second, date, renderImage, comparison?.loading, comparison?.error]);
   const control =
     "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground";
   return (
@@ -82,28 +99,48 @@ export function RankingImageExport<T extends { id: string; title: string }>({
       open={open}
       onOpenChange={(value) => {
         if (value) {
-          setFirst(activeIndex);
-          setSecond(activeIndex + 1 < items.length ? activeIndex + 1 : -1);
+          const index = Math.min(activeIndex, Math.max(0, items.length - 1));
+          setFirst(index);
+          setSecond(index + 1 < items.length ? index + 1 : -1);
         }
         setOpen(value);
       }}
     >
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" disabled={!items.length}>
+        <Button type="button" variant="outline" size="sm" disabled={!items.length && !comparison}>
           <ImageDown className="mr-2 size-4" />
           {triggerLabel}
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex max-h-[94dvh] max-w-4xl flex-col overflow-hidden">
+      <DialogContent className="flex max-h-[94dvh] max-w-4xl flex-col overflow-x-hidden overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {comparison && (
+          <label className="shrink-0 space-y-1 text-sm font-medium">
+            Comparar
+            <select
+              className={control}
+              value={comparison.value}
+              onChange={(e) => {
+                comparison.onChange(e.target.value as "partners" | "gns");
+                setFirst(0);
+                setSecond(-1);
+                setPreview("");
+              }}
+            >
+              <option value="partners">Parceiros</option>
+              <option value="gns">GNs</option>
+            </select>
+          </label>
+        )}
         <div className="grid shrink-0 gap-3 sm:grid-cols-3">
           <label className="space-y-1 text-sm font-medium">
             {firstLabel}
             <select
               className={control}
+              disabled={comparison?.loading || !items.length}
               value={first}
               onChange={(e) => {
                 const next = Number(e.target.value);
@@ -122,6 +159,7 @@ export function RankingImageExport<T extends { id: string; title: string }>({
             {secondLabel}
             <select
               className={control}
+              disabled={comparison?.loading || !items.length}
               value={second}
               onChange={(e) => setSecond(Number(e.target.value))}
             >
@@ -147,19 +185,24 @@ export function RankingImageExport<T extends { id: string; title: string }>({
           </label>
         </div>
         <div
-          className="min-h-0 flex-1 overflow-y-auto rounded-md border bg-muted p-2"
+          className="min-h-24 flex-1 overflow-y-auto rounded-md border bg-muted p-2"
           aria-busy={!preview && !error}
         >
           {error ? (
-            <p role="alert" className="p-6 text-sm text-destructive">
+            <div role="alert" className="p-6 text-sm text-destructive">
               {error}
-            </p>
+              {comparison?.error && (
+                <Button className="ml-3" variant="outline" onClick={comparison.retry}>
+                  Tentar novamente
+                </Button>
+              )}
+            </div>
           ) : preview ? (
             <img src={preview} alt={imageAlt} className="mx-auto h-auto w-full" />
           ) : (
             <p role="status" className="flex items-center justify-center gap-2 p-10 text-sm">
               <LoaderCircle className="size-4 animate-spin" />
-              Gerando imagem…
+              {comparison?.loading ? "Carregando carteiras dos GNs…" : "Gerando imagem…"}
             </p>
           )}
         </div>
